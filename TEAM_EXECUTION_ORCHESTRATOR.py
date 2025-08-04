@@ -610,7 +610,7 @@ class TeamExecutionOrchestrator:
         self.log_execution(f"🎉 {team_id} ({team_info['name']}) - EXECUTION COMPLETED!")
         
         # Check if all teams are completed
-        completed_teams = sum(1 for row in self.team_rows.values() if row['status']['cget']('text') == "✅ Completed")
+        completed_teams = sum(1 for row in self.team_rows.values() if row['status'].cget('text') == "✅ Completed")
         if completed_teams >= len(self.teams):
             self.execution_complete()
     

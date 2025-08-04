@@ -22,6 +22,16 @@ class PenetrationTestingLauncher:
         self.version = "3.0.0"
         self.scan_active = False
         
+        # Progress tracking for acceleration
+        self.scan_progress = {
+            "Network Scanning": {"status": "✅ Enhanced", "progress": 85},
+            "Vulnerability Assessment": {"status": "🔄 Enhanced", "progress": 90},
+            "Exploitation Tools": {"status": "🔄 Enhanced", "progress": 75},
+            "Social Engineering": {"status": "🔄 Enhanced", "progress": 80},
+            "Forensic Analysis": {"status": "✅ Ready", "progress": 85},
+            "Database Penetration": {"status": "✅ Ready", "progress": 80}
+        }
+        
         self.init_launcher()
     
     def init_launcher(self):
