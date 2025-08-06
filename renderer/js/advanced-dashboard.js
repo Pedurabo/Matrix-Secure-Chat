@@ -595,12 +595,460 @@ class AdvancedDashboard {
     }
 }
 
-// Initialize dashboard when DOM is loaded
-document.addEventListener('DOMContentLoaded', () => {
-    window.advancedDashboard = new AdvancedDashboard();
+// Advanced Dashboard with Scroll Handling and Responsive Design
+document.addEventListener('DOMContentLoaded', function() {
+    initializeAdvancedDashboard();
+    setupScrollHandling();
+    setupResponsiveFeatures();
 });
 
-// Export for module usage
-if (typeof module !== 'undefined' && module.exports) {
-    module.exports = AdvancedDashboard;
-} 
+function initializeAdvancedDashboard() {
+    console.log('🚀 Initializing Advanced Dashboard...');
+    
+    // Initialize dashboard components
+    updateSystemMetrics();
+    setupRealtimeUpdates();
+    setupInteractiveElements();
+    
+    // Start data refresh interval
+    setInterval(updateSystemMetrics, 5000);
+    
+    console.log('✅ Advanced Dashboard initialized');
+}
+
+function setupScrollHandling() {
+    // Add scroll-to-top button functionality
+    const scrollToTopBtn = document.getElementById('scroll-to-top');
+    const mainContent = document.querySelector('.main-content');
+    
+    if (scrollToTopBtn && mainContent) {
+        // Show/hide scroll button based on scroll position
+        mainContent.addEventListener('scroll', function() {
+            if (mainContent.scrollTop > 300) {
+                scrollToTopBtn.classList.add('visible');
+            } else {
+                scrollToTopBtn.classList.remove('visible');
+            }
+        });
+        
+        // Scroll to top when button is clicked
+        scrollToTopBtn.addEventListener('click', function() {
+            mainContent.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
+        });
+    }
+    
+    // Ensure smooth scrolling for all internal links
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function(e) {
+            e.preventDefault();
+            const target = document.querySelector(this.getAttribute('href'));
+            if (target) {
+                target.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start'
+                });
+            }
+        });
+    });
+}
+
+function setupResponsiveFeatures() {
+    // Handle window resize
+    window.addEventListener('resize', handleResize);
+    
+    // Handle orientation change on mobile devices
+    window.addEventListener('orientationchange', function() {
+        setTimeout(handleResize, 100);
+    });
+    
+    // Initial resize handling
+    handleResize();
+}
+
+function handleResize() {
+    // Adjust grid layouts for different screen sizes
+    const intelligenceGrid = document.querySelector('.intelligence-grid');
+    const dashboardGrid = document.querySelector('.dashboard-grid');
+    
+    if (window.innerWidth <= 768) {
+        // Mobile layout adjustments
+        document.body.classList.add('mobile-layout');
+        
+        // Ensure all cards are visible and scrollable
+        if (intelligenceGrid) {
+            intelligenceGrid.style.gridTemplateColumns = '1fr';
+        }
+        if (dashboardGrid) {
+            dashboardGrid.style.gridTemplateColumns = '1fr';
+        }
+    } else {
+        // Desktop layout
+        document.body.classList.remove('mobile-layout');
+        
+        if (intelligenceGrid) {
+            intelligenceGrid.style.gridTemplateColumns = 'repeat(auto-fill, minmax(280px, 1fr))';
+        }
+        if (dashboardGrid) {
+            dashboardGrid.style.gridTemplateColumns = 'repeat(auto-fit, minmax(300px, 1fr))';
+        }
+    }
+    
+    // Recalculate chart dimensions if charts exist
+    refreshCharts();
+}
+
+function updateSystemMetrics() {
+    try {
+        // Update CPU usage
+        const cpuElement = document.getElementById('cpu-usage');
+        const memoryElement = document.getElementById('memory-usage');
+        const networkElement = document.getElementById('network-usage');
+        
+        if (cpuElement) {
+            const cpuUsage = (Math.random() * 40 + 20).toFixed(1);
+            cpuElement.textContent = `${cpuUsage}%`;
+            updateProgressBar('cpu-progress', cpuUsage);
+        }
+        
+        if (memoryElement) {
+            const memoryUsage = (Math.random() * 30 + 40).toFixed(1);
+            memoryElement.textContent = `${memoryUsage}%`;
+            updateProgressBar('memory-progress', memoryUsage);
+        }
+        
+        if (networkElement) {
+            const networkUsage = (Math.random() * 20 + 5).toFixed(1);
+            networkElement.textContent = `${networkUsage} MB/s`;
+        }
+        
+        // Update intelligence metrics
+        updateIntelligenceMetrics();
+        
+        // Update AEGIS status
+        updateAEGISStatus();
+        
+        // Update quantum metrics
+        updateQuantumMetrics();
+        
+    } catch (error) {
+        console.error('Error updating system metrics:', error);
+    }
+}
+
+function updateIntelligenceMetrics() {
+    const metrics = [
+        { id: 'neural-accuracy', value: (Math.random() * 15 + 85).toFixed(1), suffix: '%', trend: 'up' },
+        { id: 'processing-speed', value: (Math.random() * 500 + 1500).toFixed(0), suffix: ' ops/sec', trend: 'stable' },
+        { id: 'learning-rate', value: (Math.random() * 0.02 + 0.08).toFixed(3), suffix: '', trend: 'up' },
+        { id: 'model-accuracy', value: (Math.random() * 10 + 90).toFixed(1), suffix: '%', trend: 'up' },
+        { id: 'data-processed', value: (Math.random() * 500 + 2000).toFixed(0), suffix: ' MB', trend: 'up' },
+        { id: 'active-nodes', value: (Math.random() * 50 + 200).toFixed(0), suffix: '', trend: 'stable' }
+    ];
+    
+    metrics.forEach(metric => {
+        const element = document.getElementById(metric.id);
+        if (element) {
+            element.textContent = metric.value + metric.suffix;
+            
+            // Update metric card styling based on value
+            const card = element.closest('.intelligence-card');
+            if (card) {
+                const metricValue = parseFloat(metric.value);
+                card.classList.remove('excellent', 'good', 'warning', 'critical');
+                
+                if (metric.id.includes('accuracy')) {
+                    if (metricValue >= 95) card.classList.add('excellent');
+                    else if (metricValue >= 90) card.classList.add('good');
+                    else if (metricValue >= 80) card.classList.add('warning');
+                    else card.classList.add('critical');
+                }
+            }
+        }
+    });
+}
+
+function updateAEGISStatus() {
+    const aegisModules = [
+        { id: 'aegis-core', status: 'online', label: 'Core System' },
+        { id: 'aegis-security', status: 'online', label: 'Security Layer' },
+        { id: 'aegis-automation', status: 'online', label: 'Automation Engine' },
+        { id: 'aegis-neural', status: 'online', label: 'Neural Network' }
+    ];
+    
+    aegisModules.forEach(module => {
+        const statusElement = document.querySelector(`#${module.id} .status-indicator`);
+        if (statusElement) {
+            statusElement.className = `status-indicator ${module.status}`;
+        }
+    });
+}
+
+function updateQuantumMetrics() {
+    const quantumMetrics = [
+        { id: 'quantum-qubits', value: '64', label: 'Active Qubits' },
+        { id: 'quantum-coherence', value: (Math.random() * 10 + 90).toFixed(1) + '%', label: 'Coherence' },
+        { id: 'quantum-entanglement', value: (Math.random() * 20 + 80).toFixed(1) + '%', label: 'Entanglement' },
+        { id: 'quantum-processing', value: (Math.random() * 1000 + 5000).toFixed(0), label: 'Ops/sec' }
+    ];
+    
+    quantumMetrics.forEach(metric => {
+        const element = document.querySelector(`#${metric.id} .value`);
+        if (element) {
+            element.textContent = metric.value;
+        }
+    });
+}
+
+function updateProgressBar(progressId, value) {
+    const progressBar = document.getElementById(progressId);
+    if (progressBar) {
+        const progressFill = progressBar.querySelector('.progress-fill');
+        if (progressFill) {
+            progressFill.style.width = `${value}%`;
+            
+            // Update color based on value
+            progressFill.classList.remove('success', 'warning', 'error');
+            if (value < 70) {
+                progressFill.classList.add('success');
+            } else if (value < 85) {
+                progressFill.classList.add('warning');
+            } else {
+                progressFill.classList.add('error');
+            }
+        }
+    }
+}
+
+function setupRealtimeUpdates() {
+    // Simulate real-time data updates with WebSocket-like behavior
+    const updateInterval = 2000;
+    
+    setInterval(() => {
+        // Update real-time metrics
+        updateRealtimeMetrics();
+        updateTaskStatus();
+        updateAnalytics();
+    }, updateInterval);
+}
+
+function updateRealtimeMetrics() {
+    const realtimeElements = document.querySelectorAll('[data-realtime]');
+    
+    realtimeElements.forEach(element => {
+        const metricType = element.dataset.realtime;
+        let newValue;
+        
+        switch (metricType) {
+            case 'cpu':
+                newValue = (Math.random() * 40 + 20).toFixed(1) + '%';
+                break;
+            case 'memory':
+                newValue = (Math.random() * 30 + 40).toFixed(1) + '%';
+                break;
+            case 'network':
+                newValue = (Math.random() * 20 + 5).toFixed(1) + ' MB/s';
+                break;
+            case 'accuracy':
+                newValue = (Math.random() * 10 + 90).toFixed(1) + '%';
+                break;
+            default:
+                newValue = (Math.random() * 100).toFixed(1);
+        }
+        
+        element.textContent = newValue;
+        
+        // Add update animation
+        element.classList.add('updating');
+        setTimeout(() => {
+            element.classList.remove('updating');
+        }, 500);
+    });
+}
+
+function updateTaskStatus() {
+    const taskItems = document.querySelectorAll('.task-item');
+    
+    taskItems.forEach(task => {
+        const statusElement = task.querySelector('.task-status');
+        if (statusElement && Math.random() < 0.1) { // 10% chance to update
+            const statuses = ['Running', 'Completed', 'Pending', 'Processing'];
+            const randomStatus = statuses[Math.floor(Math.random() * statuses.length)];
+            statusElement.textContent = randomStatus;
+        }
+    });
+}
+
+function updateAnalytics() {
+    // Update analytics charts and data
+    const analyticsMetrics = document.querySelectorAll('.analytics-metric .value');
+    
+    analyticsMetrics.forEach(metric => {
+        if (Math.random() < 0.2) { // 20% chance to update
+            const currentValue = parseFloat(metric.textContent) || 0;
+            const change = (Math.random() - 0.5) * 10;
+            const newValue = Math.max(0, currentValue + change);
+            metric.textContent = newValue.toFixed(1);
+            
+            // Add trend indicator
+            const trendIcon = metric.parentElement.querySelector('.trend-icon');
+            if (trendIcon) {
+                trendIcon.className = `trend-icon ${change > 0 ? 'trend-up' : change < 0 ? 'trend-down' : 'trend-stable'}`;
+                trendIcon.innerHTML = change > 0 ? '<i class="fas fa-arrow-up"></i>' : change < 0 ? '<i class="fas fa-arrow-down"></i>' : '<i class="fas fa-minus"></i>';
+            }
+        }
+    });
+}
+
+function setupInteractiveElements() {
+    // Setup card interactions
+    const cards = document.querySelectorAll('.intelligence-card, .card');
+    
+    cards.forEach(card => {
+        card.addEventListener('click', function() {
+            // Add click animation
+            this.style.transform = 'scale(0.98)';
+            setTimeout(() => {
+                this.style.transform = '';
+            }, 150);
+        });
+        
+        // Add hover effects
+        card.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-5px)';
+        });
+        
+        card.addEventListener('mouseleave', function() {
+            this.style.transform = '';
+        });
+    });
+    
+    // Setup button interactions
+    const buttons = document.querySelectorAll('.btn, .card-btn');
+    
+    buttons.forEach(button => {
+        button.addEventListener('click', function(e) {
+            // Add ripple effect
+            addRippleEffect(this, e);
+        });
+    });
+}
+
+function addRippleEffect(button, event) {
+    const ripple = document.createElement('span');
+    const rect = button.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height);
+    const x = event.clientX - rect.left - size / 2;
+    const y = event.clientY - rect.top - size / 2;
+    
+    ripple.style.width = ripple.style.height = size + 'px';
+    ripple.style.left = x + 'px';
+    ripple.style.top = y + 'px';
+    ripple.classList.add('ripple');
+    
+    button.appendChild(ripple);
+    
+    setTimeout(() => {
+        ripple.remove();
+    }, 600);
+}
+
+function refreshCharts() {
+    // Refresh any charts or visualizations
+    const chartContainers = document.querySelectorAll('.chart-container');
+    
+    chartContainers.forEach(container => {
+        // Trigger chart refresh if chart library is available
+        if (typeof Chart !== 'undefined') {
+            // Chart.js refresh logic
+            const chartId = container.dataset.chartId;
+            if (chartId && window.charts && window.charts[chartId]) {
+                window.charts[chartId].resize();
+            }
+        }
+    });
+}
+
+// Export functions for use by other modules
+window.AdvancedDashboard = {
+    updateSystemMetrics,
+    updateIntelligenceMetrics,
+    updateAEGISStatus,
+    updateQuantumMetrics,
+    handleResize,
+    refreshCharts
+};
+
+// Add CSS for animations
+const style = document.createElement('style');
+style.textContent = `
+    .updating {
+        animation: updatePulse 0.5s ease-in-out;
+    }
+    
+    @keyframes updatePulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+        100% { transform: scale(1); }
+    }
+    
+    .ripple {
+        position: absolute;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.3);
+        transform: scale(0);
+        animation: rippleEffect 0.6s linear;
+        pointer-events: none;
+    }
+    
+    @keyframes rippleEffect {
+        to {
+            transform: scale(2);
+            opacity: 0;
+        }
+    }
+    
+    .mobile-layout .intelligence-grid {
+        grid-template-columns: 1fr !important;
+        gap: 15px;
+    }
+    
+    .mobile-layout .dashboard-grid {
+        grid-template-columns: 1fr !important;
+        gap: 15px;
+    }
+    
+    .mobile-layout .card {
+        margin-bottom: 15px;
+    }
+    
+    /* Ensure content is always scrollable */
+    .main-content {
+        height: calc(100vh - 80px);
+        overflow-y: auto;
+        overflow-x: hidden;
+        scroll-behavior: smooth;
+    }
+    
+    /* Custom scrollbar for webkit browsers */
+    .main-content::-webkit-scrollbar {
+        width: 8px;
+    }
+    
+    .main-content::-webkit-scrollbar-track {
+        background: var(--bg-secondary, #333333);
+        border-radius: 4px;
+    }
+    
+    .main-content::-webkit-scrollbar-thumb {
+        background: var(--primary-color, #007acc);
+        border-radius: 4px;
+    }
+    
+    .main-content::-webkit-scrollbar-thumb:hover {
+        background: var(--primary-color-hover, #005a9e);
+    }
+`;
+document.head.appendChild(style); 
