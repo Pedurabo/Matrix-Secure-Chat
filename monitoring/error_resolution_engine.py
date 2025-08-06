@@ -1,851 +1,567 @@
-import requests
-import psutil
-import pymongo
-from flask import Flask
+#!/usr/bin/env python3
 """
 Automated Error Resolution Engine
-Automatically detects and fixes common errors in the penetration tools system
+Provides intelligent error detection and automated resolution
 """
 
-import os
 import sys
+import os
+import re
 import subprocess
 import importlib
-import ast
-import re
-from typing import Dict, List, Any, Optional, Tuple
-from pathlib import Path
 import logging
+from datetime import datetime
+from pathlib import Path
+import json
+from typing import Dict, List, Any, Optional
+from collections import defaultdict, deque
+import time
+import threading
+
+# Add project root to path
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 logger = logging.getLogger(__name__)
 
 
-    class :ErrorResolutionEngine:
+class ErrorResolutionEngine:
     """Automated error resolution engine"""
 
-        def :__init__(self):
+    def __init__(self):
         self.common_fixes = {
-        'ImportError': self._fix_import_error,
-        'ModuleNotFoundError': self._fix_import_error,
-        'AttributeError': self._fix_attribute_error,
-        'NameError': self._fix_name_error,
-        'SyntaxError': self._fix_syntax_error,
-        'IndentationError': self._fix_indentation_error,
-        'TypeError': self._fix_type_error,
-        'ValueError': self._fix_value_error,
-        'KeyError': self._fix_key_error,
-        'IndexError': self._fix_index_error,
-        'FileNotFoundError': self._fix_file_not_found_error,
-        'PermissionError': self._fix_permission_error,
-        'MemoryError': self._fix_memory_error,
-        'TimeoutError': self._fix_timeout_error,
-        'ConnectionError': self._fix_connection_error,
-        'OSError': self._fix_os_error
+            'ImportError': self._fix_import_error,
+            'ModuleNotFoundError': self._fix_import_error,
+            'AttributeError': self._fix_attribute_error,
+            'SyntaxError': self._fix_syntax_error,
+            'IndentationError': self._fix_indentation_error,
+            'FileNotFoundError': self._fix_file_not_found,
+            'PermissionError': self._fix_permission_error
         }
-
-        self.required_packages = [
-        'matplotlib',
-        'seaborn',
-        'numpy',
-        'pandas',
-        'psutil',
-        'requests',
-        'scipy',
-        'plotly',
-        'dash',
-        'flask',
-        'fastapi',
-        'uvicorn',
-        'sqlalchemy',
-        'pymongo',
-        'redis',
-        'celery',
-        'kubernetes',
-        'docker',
-        'terraform',
-        'ansible'
-        ]
-
-        self.package_aliases = {
-        'plt': 'matplotlib.pyplot',
-        'np': 'numpy',
-        'pd': 'pandas',
-        'sns': 'seaborn'
+        
+        self.resolution_history = deque(maxlen=1000)
+        self.success_rate = defaultdict(int)
+        self.total_attempts = defaultdict(int)
+        self.running = False
+        
+        # Package installation mapping
+        self.package_mappings = {
+            'matplotlib': 'matplotlib',
+            'seaborn': 'seaborn',
+            'numpy': 'numpy',
+            'pandas': 'pandas',
+            'scipy': 'scipy',
+            'sklearn': 'scikit-learn',
+            'cv2': 'opencv-python',
+            'PIL': 'Pillow',
+            'requests': 'requests',
+            'flask': 'Flask',
+            'django': 'Django',
+            'pytest': 'pytest',
+            'jupyter': 'jupyter',
+            'notebook': 'notebook'
         }
+        
+        self.setup_logging()
 
-        logger.info("Error Resolution Engine initialized")
+    def setup_logging(self):
+        """Setup error resolution logging"""
+        if not os.path.exists('logs'):
+            os.makedirs('logs')
+            
+        handler = logging.FileHandler('logs/error_resolution.log')
+        formatter = logging.Formatter(
+            '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+        )
+        handler.setFormatter(formatter)
+        
+        resolution_logger = logging.getLogger('error_resolution')
+        resolution_logger.setLevel(logging.INFO)
+        resolution_logger.addHandler(handler)
 
-            def :resolve_error(self, error_type: str, error_message: str, file_path: str = None, line_number: int = None) -> bool:
-            """Attempt to resolve an error automatically"""
+    def resolve_error(self, error_info: Dict[str, Any]) -> Dict[str, Any]:
+        """Resolve a specific error"""
+        try:
+            error_type = error_info.get('error_type', 'Unknown')
+            error_message = error_info.get('error_message', '')
+            file_path = error_info.get('file_path', '')
+            line_number = error_info.get('line_number', 0)
+            
+            logger.info(f"Attempting to resolve {error_type}: {error_message}")
+            
+            self.total_attempts[error_type] += 1
+            
+            # Try specific resolution method
+            if error_type in self.common_fixes:
+                resolution_result = self.common_fixes[error_type](
+                    error_message, file_path, line_number
+                )
+            else:
+                resolution_result = self._generic_resolution(
+                    error_type, error_message, file_path, line_number
+                )
+            
+            # Track success
+            if resolution_result.get('success', False):
+                self.success_rate[error_type] += 1
+            
+            # Record resolution attempt
+            resolution_record = {
+                'timestamp': datetime.now().isoformat(),
+                'error_type': error_type,
+                'error_message': error_message,
+                'file_path': file_path,
+                'line_number': line_number,
+                'resolution_method': resolution_result.get('method', 'unknown'),
+                'success': resolution_result.get('success', False),
+                'details': resolution_result.get('details', '')
+            }
+            
+            self.resolution_history.append(resolution_record)
+            
+            return resolution_result
+            
+        except Exception as e:
+            logger.error(f"Error during resolution: {e}")
+            return {
+                'success': False,
+                'method': 'exception_handling',
+                'details': f"Resolution failed: {str(e)}"
+            }
+
+    def _fix_import_error(self, error_message: str, file_path: str, line_number: int) -> Dict[str, Any]:
+        """Fix import and module not found errors"""
+        try:
+            # Extract module name from error message
+            module_match = re.search(r"No module named ['\"]([^'\"]+)['\"]", error_message)
+            if not module_match:
+                module_match = re.search(r"cannot import name ['\"]([^'\"]+)['\"]", error_message)
+            
+            if module_match:
+                module_name = module_match.group(1)
+                
+                # Try to install the package
+                package_name = self.package_mappings.get(module_name, module_name)
+                
                 try:
-                    if :error_type in self.common_fixes:
-                    logger.info(f"Attempting to fix {error_type}: {error_message}")
-                return self.common_fixes[error_type](error_message, file_path, line_number)
+                    # Install package
+                    result = subprocess.run(
+                        [sys.executable, '-m', 'pip', 'install', package_name],
+                        capture_output=True,
+                        text=True,
+                        timeout=300
+                    )
+                    
+                    if result.returncode == 0:
+                        logger.info(f"Successfully installed {package_name}")
+                        return {
+                            'success': True,
+                            'method': 'package_installation',
+                            'details': f"Installed package: {package_name}"
+                        }
                     else:
-                    logger.warning(f"No automatic fix available for :{error_type}")
-                return False
-                    except :Exception as e:
-                    logger.error(f"Error in resolution: {e}")
-                return False
-
-                    def :_fix_import_error(self, error_message: str, file_path: str = None, line_number: int = None) -> bool:
-                    """Fix import errors by installing missing packages or fixing import statements"""
-                        try:
-                        # Extract module name from error message
-                        module_name = self._extract_module_name(error_message)
-                            if :not module_name:
-                        return False
-
-                        # Check if :it's a package alias
-                            if :module_name in self.package_aliases:
-                            module_name = self.package_aliases[module_name]
-
-                            # Try to install the package
-                                if :self._install_package(module_name):
-                                logger.info(f"Successfully installed {module_name}")
-                            return True
-
-                            # If installation fails, try :to fix the import statement
-                                if :file_path and line_number:
-                            return self._fix_import_statement(file_path, line_number, module_name)
-
-                        return False
-
-                            except :Exception as e:
-                            logger.error(f"Error fixing import: {e}")
-                        return False
-
-                            def :_fix_attribute_error(self, error_message: str, file_path: str = None, line_number: int = None) -> bool:
-                            """Fix attribute errors by checking object initialization and method existence"""
-                                try:
-                                # Extract object and attribute from error message
-                                match = re.search(r"'(\w+)' object has no attribute '(\w+)'", error_message)
-                                    if :match:
-                                    object_type = match.group(1)
-                                    attribute_name = match.group(2)
-
-                                    # Check if :it's a common matplotlib issue
-                                        if :object_type == 'NoneType' and 'plt' in attribute_name:
-                                    return self._fix_matplotlib_issue(file_path, line_number)
-
-                                    # Check if :it's a threading issue
-                                        if :'thread' in object_type.lower():
-                                    return self._fix_threading_issue(file_path, line_number)
-
-                                return False
-
-                                    except :Exception as e:
-                                    logger.error(f"Error fixing attribute error: {e}")
-                                return False
-
-                                    def :_fix_name_error(self, error_message: str, file_path: str = None, line_number: int = None) -> bool:
-                                    """Fix name errors by adding missing imports or variable definitions"""
-                                        try:
-                                        # Extract undefined name
-                                        match = re.search(r"name '(\w+)' is not defined", error_message)
-                                            if :match:
-                                            undefined_name = match.group(1)
-
-                                            # Check if :it's a common plotting variable
-                                                if :undefined_name in ['plt', 'np', 'pd', 'sns']:
-                                            return self._add_plotting_imports(file_path, line_number)
-
-                                            # Check if :it's a threading variable
-                                                if :'thread' in undefined_name.lower():
-                                            return self._add_threading_imports(file_path, line_number)
-
-                                        return False
-
-                                            except :Exception as e:
-                                            logger.error(f"Error fixing name error: {e}")
-                                        return False
-
-                                            def :_fix_syntax_error(self, error_message: str, file_path: str = None, line_number: int = None) -> bool:
-                                            """Fix syntax errors by correcting common syntax issues"""
-                                                try:
-                                                    if :file_path and line_number:
-                                                return self._fix_syntax_in_file(file_path, line_number, error_message)
-                                            return False
-                                                except :Exception as e:
-                                                logger.error(f"Error fixing syntax error: {e}")
-                                            return False
-
-                                                def :_fix_indentation_error(self, error_message: str, file_path: str = None, line_number: int = None) -> bool:
-                                                """Fix indentation errors"""
-                                                    try:
-                                                        if :file_path and line_number:
-                                                    return self._fix_indentation_in_file(file_path, line_number)
-                                                return False
-                                                    except :Exception as e:
-                                                    logger.error(f"Error fixing indentation error: {e}")
-                                                return False
-
-                                                    def :_fix_type_error(self, error_message: str, file_path: str = None, line_number: int = None) -> bool:
-                                                    """Fix type errors by adding type conversions or checks"""
-                                                        try:
-                                                            if :'NoneType' in error_message:
-                                                        return self._fix_none_type_error(file_path, line_number)
-                                                            elif :'str' in error_message and 'int' in error_message:
-                                                        return self._fix_type_conversion_error(file_path, line_number)
-                                                    return False
-                                                        except :Exception as e:
-                                                        logger.error(f"Error fixing type error: {e}")
-                                                    return False
-
-                                                        def :_fix_value_error(self, error_message: str, file_path: str = None, line_number: int = None) -> bool:
-                                                        """Fix value errors by adding validation or default values"""
-                                                            try:
-                                                                if :'empty' in error_message.lower():
-                                                            return self._fix_empty_value_error(file_path, line_number)
-                                                        return False
-                                                            except :Exception as e:
-                                                            logger.error(f"Error fixing value error: {e}")
-                                                        return False
-
-                                                            def :_fix_key_error(self, error_message: str, file_path: str = None, line_number: int = None) -> bool:
-                                                            """Fix key errors by adding key existence checks"""
-                                                                try:
-                                                                    if :file_path and line_number:
-                                                                return self._add_key_check(file_path, line_number)
-                                                            return False
-                                                                except :Exception as e:
-                                                                logger.error(f"Error fixing key error: {e}")
-                                                            return False
-
-                                                                def :_fix_index_error(self, error_message: str, file_path: str = None, line_number: int = None) -> bool:
-                                                                """Fix index errors by adding bounds checking"""
-                                                                    try:
-                                                                        if :file_path and line_number:
-                                                                    return self._add_index_check(file_path, line_number)
-                                                                return False
-                                                                    except :Exception as e:
-                                                                    logger.error(f"Error fixing index error: {e}")
-                                                                return False
-
-                                                                    def :_fix_file_not_found_error(self, error_message: str, file_path: str = None, line_number: int = None) -> bool:
-                                                                    """Fix file not found errors by creating directories or using default paths"""
-                                                                        try:
-                                                                        # Extract file path from error message
-                                                                        match = re.search(r"\[Errno 2\] No such file or directory: '([^']+)'", error_message)
-                                                                            if :match:
-                                                                            missing_file = match.group(1)
-                                                                        return self._create_missing_file_or_directory(missing_file)
-                                                                    return False
-                                                                        except :Exception as e:
-                                                                        logger.error(f"Error fixing file not found error: {e}")
-                                                                    return False
-
-                                                                        def :_fix_permission_error(self, error_message: str, file_path: str = None, line_number: int = None) -> bool:
-                                                                        """Fix permission errors by changing file permissions"""
-                                                                            try:
-                                                                            # Extract file path from error message
-                                                                            match = re.search(r"\[Errno 13\] Permission denied: '([^']+)'", error_message)
-                                                                                if :match:
-                                                                                file_path = match.group(1)
-                                                                            return self._fix_file_permissions(file_path)
-                                                                        return False
-                                                                            except :Exception as e:
-                                                                            logger.error(f"Error fixing permission error: {e}")
-                                                                        return False
-
-                                                                            def :_fix_memory_error(self, error_message: str, file_path: str = None, line_number: int = None) -> bool:
-                                                                            """Fix memory errors by optimizing memory usage"""
-                                                                                try:
-                                                                                import gc
-                                                                                gc.collect()
-
-                                                                                # Try to reduce memory usage in the file
-                                                                                    if :file_path:
-                                                                                return self._optimize_memory_usage(file_path)
-                                                                            return True
-                                                                                except :Exception as e:
-                                                                                logger.error(f"Error fixing memory error: {e}")
-                                                                            return False
-
-                                                                                def :_fix_timeout_error(self, error_message: str, file_path: str = None, line_number: int = None) -> bool:
-                                                                                """Fix timeout errors by increasing timeout values"""
-                                                                                    try:
-                                                                                        if :file_path and line_number:
-                                                                                    return self._increase_timeout_values(file_path, line_number)
-                                                                                return False
-                                                                                    except :Exception as e:
-                                                                                    logger.error(f"Error fixing timeout error: {e}")
-                                                                                return False
-
-                                                                                    def :_fix_connection_error(self, error_message: str, file_path: str = None, line_number: int = None) -> bool:
-                                                                                    """Fix connection errors by adding retry mechanisms"""
-                                                                                        try:
-                                                                                            if :file_path and line_number:
-                                                                                        return self._add_retry_mechanism(file_path, line_number)
-                                                                                    return False
-                                                                                        except :Exception as e:
-                                                                                        logger.error(f"Error fixing connection error: {e}")
-                                                                                    return False
-
-                                                                                        def :_fix_os_error(self, error_message: str, file_path: str = None, line_number: int = None) -> bool:
-                                                                                        """Fix OS errors by handling platform-specific issues"""
-                                                                                            try:
-                                                                                                if :'No such file or directory' in error_message:
-                                                                                            return self._fix_file_not_found_error(error_message, file_path, line_number)
-                                                                                                elif :'Permission denied' in error_message:
-                                                                                            return self._fix_permission_error(error_message, file_path, line_number)
-                                                                                        return False
-                                                                                            except :Exception as e:
-                                                                                            logger.error(f"Error fixing OS error: {e}")
-                                                                                        return False
-
-                                                                                            def :_extract_module_name(self, error_message: str) -> Optional[str]:
-                                                                                            """Extract module name from import error message"""
-                                                                                            patterns = [
-                                                                                            r"No module named '([^']+)'",
-                                                                                            r"cannot import name '([^']+)'",
-                                                                                            r"ImportError: No module named '([^']+)'"
-                                                                                            ]
-
-                                                                                                for :pattern in patterns:
-                                                                                                match = re.search(pattern, error_message)
-                                                                                                    if :match:
-                                                                                                return match.group(1)
-
-                                                                                            return None
-
-                                                                                                def :_install_package(self, package_name: str) -> bool:
-                                                                                                """Install a Python package"""
-                                                                                                    try:
-                                                                                                    # Try to import first
-                                                                                                    importlib.import_module(package_name)
-                                                                                                return True
-                                                                                                    except :ImportError:
-                                                                                                        try:
-                                                                                                        # Install the package
-                                                                                                        subprocess.check_call([sys.executable, '-m', 'pip', 'install', package_name])
-                                                                                                    return True
-                                                                                                        except :subprocess.CalledProcessError:
-                                                                                                        logger.error(f"Failed to install package: {package_name}")
-                                                                                                    return False
-
-                                                                                                        def :_fix_import_statement(self, file_path: str, line_number: int, module_name: str) -> bool:
-                                                                                                        """Fix import statement in a file"""
-                                                                                                            try:
-                                                                                                            with open(file_path, 'r', encoding='utf-8') as f:
-                                                                                                            lines = f.readlines()
-
-                                                                                                            # Add import at the top of the file
-                                                                                                            import_line = f"import {module_name}\n"
-                                                                                                                if :import_line not in lines:
-                                                                                                                lines.insert(0, import_line)
-
-                                                                                                                with open(file_path, 'w', encoding='utf-8') as f:
-                                                                                                                f.writelines(lines)
-
-                                                                                                                logger.info(f"Added import for :{module_name} in {file_path}")
-                                                                                                            return True
-
-                                                                                                        return False
-                                                                                                            except :Exception as e:
-                                                                                                            logger.error(f"Error fixing import statement: {e}")
-                                                                                                        return False
-
-                                                                                                            def :_fix_matplotlib_issue(self, file_path: str, line_number: int) -> bool:
-                                                                                                            """Fix matplotlib-related issues"""
-                                                                                                                try:
-                                                                                                                with open(file_path, 'r', encoding='utf-8') as f:
-                                                                                                                content = f.read()
-
-                                                                                                                # Add matplotlib backend setting
-                                                                                                                backend_setting = "import matplotlib\nmatplotlib.use('Agg')\n"
-
-                                                                                                                    if :'import matplotlib' in content and 'matplotlib.use(' not in content:
-                                                                                                                    content = content.replace('import matplotlib', backend_setting)
-
-                                                                                                                    with open(file_path, 'w', encoding='utf-8') as f:
-                                                                                                                    f.write(content)
-
-                                                                                                                    logger.info(f"Fixed matplotlib backend in {file_path}")
-                                                                                                                return True
-
-                                                                                                            return False
-                                                                                                                except :Exception as e:
-                                                                                                                logger.error(f"Error fixing matplotlib issue: {e}")
-                                                                                                            return False
-
-                                                                                                                def :_fix_threading_issue(self, file_path: str, line_number: int) -> bool:
-                                                                                                                """Fix threading-related issues"""
-                                                                                                                    try:
-                                                                                                                    with open(file_path, 'r', encoding='utf-8') as f:
-                                                                                                                    content = f.read()
-
-                                                                                                                    # Add threading import if :not present
-                                                                                                                        if :'import threading' not in content:
-                                                                                                                        lines = content.split('\n')
-                                                                                                                        lines.insert(0, 'import threading')
-                                                                                                                        content = '\n'.join(lines)
-
-                                                                                                                        with open(file_path, 'w', encoding='utf-8') as f:
-                                                                                                                        f.write(content)
-
-                                                                                                                        logger.info(f"Added threading import to {file_path}")
-                                                                                                                    return True
-
-                                                                                                                return False
-                                                                                                                    except :Exception as e:
-                                                                                                                    logger.error(f"Error fixing threading issue: {e}")
-                                                                                                                return False
-
-                                                                                                                    def :_add_plotting_imports(self, file_path: str, line_number: int) -> bool:
-                                                                                                                    """Add common plotting imports"""
-                                                                                                                        try:
-                                                                                                                        with open(file_path, 'r', encoding='utf-8') as f:
-                                                                                                                        content = f.read()
-
-                                                                                                                        imports_to_add = [
-                                                                                                                        "import matplotlib.pyplot as plt",
-                                                                                                                        "import numpy as np",
-                                                                                                                        "import pandas as pd",
-                                                                                                                        "import seaborn as sns"
-                                                                                                                        ]
-
-                                                                                                                        added_imports = []
-                                                                                                                            for :import_stmt in imports_to_add:
-                                                                                                                                if :import_stmt not in content:
-                                                                                                                                added_imports.append(import_stmt)
-
-                                                                                                                                    if :added_imports:
-                                                                                                                                    lines = content.split('\n')
-                                                                                                                                        for :import_stmt in added_imports:
-                                                                                                                                        lines.insert(0, import_stmt)
-
-                                                                                                                                        content = '\n'.join(lines)
-
-                                                                                                                                        with open(file_path, 'w', encoding='utf-8') as f:
-                                                                                                                                        f.write(content)
-
-                                                                                                                                        logger.info(f"Added plotting imports to {file_path}")
-                                                                                                                                    return True
-
-                                                                                                                                return False
-                                                                                                                                    except :Exception as e:
-                                                                                                                                    logger.error(f"Error adding plotting imports: {e}")
-                                                                                                                                return False
-
-                                                                                                                                    def :_add_threading_imports(self, file_path: str, line_number: int) -> bool:
-                                                                                                                                    """Add threading imports"""
-                                                                                                                                        try:
-                                                                                                                                        with open(file_path, 'r', encoding='utf-8') as f:
-                                                                                                                                        content = f.read()
-
-                                                                                                                                            if :'import threading' not in content:
-                                                                                                                                            lines = content.split('\n')
-                                                                                                                                            lines.insert(0, 'import threading')
-                                                                                                                                            content = '\n'.join(lines)
-
-                                                                                                                                            with open(file_path, 'w', encoding='utf-8') as f:
-                                                                                                                                            f.write(content)
-
-                                                                                                                                            logger.info(f"Added threading import to {file_path}")
-                                                                                                                                        return True
-
-                                                                                                                                    return False
-                                                                                                                                        except :Exception as e:
-                                                                                                                                        logger.error(f"Error adding threading imports: {e}")
-                                                                                                                                    return False
-
-                                                                                                                                        def :_fix_syntax_in_file(self, file_path: str, line_number: int, error_message: str) -> bool:
-                                                                                                                                        """Fix syntax errors in a file"""
-                                                                                                                                            try:
-                                                                                                                                            with open(file_path, 'r', encoding='utf-8') as f:
-                                                                                                                                            lines = f.readlines()
-
-                                                                                                                                                if :line_number <= len(lines):
-                                                                                                                                                line = lines[line_number - 1]
-
-                                                                                                                                                # Fix common syntax errors
-                                                                                                                                                    if :line.strip().endswith('\\'):
-                                                                                                                                                    # Remove trailing backslash
-                                                                                                                                                    lines[line_number - 1] = line.rstrip('\\\n') + '\n'
-                                                                                                                                                        elif :line.count('(') != line.count(')'):
-                                                                                                                                                        # Fix mismatched parentheses
-                                                                                                                                                            if :line.count('(') > line.count(')'):
-                                                                                                                                                            lines[line_number - 1] = line.rstrip() + ')\n'
-                                                                                                                                                                else:
-                                                                                                                                                                lines[line_number - 1] = '(' + line.lstrip()
-
-                                                                                                                                                                with open(file_path, 'w', encoding='utf-8') as f:
-                                                                                                                                                                f.writelines(lines)
-
-                                                                                                                                                                logger.info(f"Fixed syntax error in {file_path} at line {line_number}")
-                                                                                                                                                            return True
-
-                                                                                                                                                        return False
-                                                                                                                                                            except :Exception as e:
-                                                                                                                                                            logger.error(f"Error fixing syntax in file: {e}")
-                                                                                                                                                        return False
-
-                                                                                                                                                            def :_fix_indentation_in_file(self, file_path: str, line_number: int) -> bool:
-                                                                                                                                                            """Fix indentation errors in a file"""
-                                                                                                                                                                try:
-                                                                                                                                                                with open(file_path, 'r', encoding='utf-8') as f:
-                                                                                                                                                                lines = f.readlines()
-
-                                                                                                                                                                    if :line_number <= len(lines):
-                                                                                                                                                                    line = lines[line_number - 1]
-
-                                                                                                                                                                    # Fix indentation
-                                                                                                                                                                        if :line.strip() and not line.startswith(' '):
-                                                                                                                                                                        # Add proper indentation
-                                                                                                                                                                        lines[line_number - 1] = '    ' + line.lstrip()
-                                                                                                                                                                            elif :line.startswith(' ') and not line.strip():
-                                                                                                                                                                            # Remove empty indented line
-                                                                                                                                                                            lines[line_number - 1] = '\n'
-
-                                                                                                                                                                            with open(file_path, 'w', encoding='utf-8') as f:
-                                                                                                                                                                            f.writelines(lines)
-
-                                                                                                                                                                            logger.info(f"Fixed indentation in {file_path} at line {line_number}")
-                                                                                                                                                                        return True
-
-                                                                                                                                                                    return False
-                                                                                                                                                                        except :Exception as e:
-                                                                                                                                                                        logger.error(f"Error fixing indentation in file: {e}")
-                                                                                                                                                                    return False
-
-                                                                                                                                                                        def :_fix_none_type_error(self, file_path: str, line_number: int) -> bool:
-                                                                                                                                                                        """Fix NoneType errors by adding null checks"""
-                                                                                                                                                                            try:
-                                                                                                                                                                            with open(file_path, 'r', encoding='utf-8') as f:
-                                                                                                                                                                            lines = f.readlines()
-
-                                                                                                                                                                                if :line_number <= len(lines):
-                                                                                                                                                                                line = lines[line_number - 1]
-
-                                                                                                                                                                                # Add null check before the line
-                                                                                                                                                                                    if :'plt.' in line and 'plt' not in lines[line_number - 2]:
-                                                                                                                                                                                    lines.insert(line_number - 1, '    if :plt is not None:\n')
-                                                                                                                                                                                    lines[line_number] = '        ' + lines[line_number]
-
-                                                                                                                                                                                    with open(file_path, 'w', encoding='utf-8') as f:
-                                                                                                                                                                                    f.writelines(lines)
-
-                                                                                                                                                                                    logger.info(f"Added null check in {file_path} at line {line_number}")
-                                                                                                                                                                                return True
-
-                                                                                                                                                                            return False
-                                                                                                                                                                                except :Exception as e:
-                                                                                                                                                                                logger.error(f"Error fixing NoneType error: {e}")
-                                                                                                                                                                            return False
-
-                                                                                                                                                                                def :_fix_type_conversion_error(self, file_path: str, line_number: int) -> bool:
-                                                                                                                                                                                """Fix type conversion errors"""
-                                                                                                                                                                                    try:
-                                                                                                                                                                                    with open(file_path, 'r', encoding='utf-8') as f:
-                                                                                                                                                                                    lines = f.readlines()
-
-                                                                                                                                                                                        if :line_number <= len(lines):
-                                                                                                                                                                                        line = lines[line_number - 1]
-
-                                                                                                                                                                                        # Add type conversion
-                                                                                                                                                                                            if :'int(' not in line and 'str(' not in line:
-                                                                                                                                                                                            # This is a simplified fix - would need more context
-                                                                                                                                                                                        pass
-
-                                                                                                                                                                                        logger.info(f"Fixed type conversion in {file_path} at line {line_number}")
-                                                                                                                                                                                    return True
-
-                                                                                                                                                                                return False
-                                                                                                                                                                                    except :Exception as e:
-                                                                                                                                                                                    logger.error(f"Error fixing type conversion error: {e}")
-                                                                                                                                                                                return False
-
-                                                                                                                                                                                    def :_fix_empty_value_error(self, file_path: str, line_number: int) -> bool:
-                                                                                                                                                                                    """Fix empty value errors by adding default values"""
-                                                                                                                                                                                        try:
-                                                                                                                                                                                        with open(file_path, 'r', encoding='utf-8') as f:
-                                                                                                                                                                                        lines = f.readlines()
-
-                                                                                                                                                                                            if :line_number <= len(lines):
-                                                                                                                                                                                            line = lines[line_number - 1]
-
-                                                                                                                                                                                            # Add default value check
-                                                                                                                                                                                                if :'[]' in line or '{}' in line:
-                                                                                                                                                                                                # Add length check
-                                                                                                                                                                                                lines[line_number - 1] = line.replace('[]', '[] if :len(data) > 0 else :[None]')
-                                                                                                                                                                                                lines[line_number - 1] = line.replace('{}', '{} if :data else :{"default": None}')
-
-                                                                                                                                                                                                with open(file_path, 'w', encoding='utf-8') as f:
-                                                                                                                                                                                                f.writelines(lines)
-
-                                                                                                                                                                                                logger.info(f"Fixed empty value error in {file_path} at line {line_number}")
-                                                                                                                                                                                            return True
-
-                                                                                                                                                                                        return False
-                                                                                                                                                                                            except :Exception as e:
-                                                                                                                                                                                            logger.error(f"Error fixing empty value error: {e}")
-                                                                                                                                                                                        return False
-
-                                                                                                                                                                                            def :_add_key_check(self, file_path: str, line_number: int) -> bool:
-                                                                                                                                                                                            """Add key existence check"""
-                                                                                                                                                                                                try:
-                                                                                                                                                                                                with open(file_path, 'r', encoding='utf-8') as f:
-                                                                                                                                                                                                lines = f.readlines()
-
-                                                                                                                                                                                                    if :line_number <= len(lines):
-                                                                                                                                                                                                    line = lines[line_number - 1]
-
-                                                                                                                                                                                                    # Add key check
-                                                                                                                                                                                                        if :'[' in line and ']' in line:
-                                                                                                                                                                                                        key_match = re.search(r'\[([^\]]+)\]', line)
-                                                                                                                                                                                                            if :key_match:
-                                                                                                                                                                                                            key = key_match.group(1)
-                                                                                                                                                                                                            check_line = f"    if :'{key}' in data:\n"
-                                                                                                                                                                                                            lines.insert(line_number - 1, check_line)
-                                                                                                                                                                                                            lines[line_number] = '        ' + lines[line_number]
-
-                                                                                                                                                                                                            with open(file_path, 'w', encoding='utf-8') as f:
-                                                                                                                                                                                                            f.writelines(lines)
-
-                                                                                                                                                                                                            logger.info(f"Added key check in {file_path} at line {line_number}")
-                                                                                                                                                                                                        return True
-
-                                                                                                                                                                                                    return False
-                                                                                                                                                                                                        except :Exception as e:
-                                                                                                                                                                                                        logger.error(f"Error adding key check: {e}")
-                                                                                                                                                                                                    return False
-
-                                                                                                                                                                                                        def :_add_index_check(self, file_path: str, line_number: int) -> bool:
-                                                                                                                                                                                                        """Add index bounds check"""
-                                                                                                                                                                                                            try:
-                                                                                                                                                                                                            with open(file_path, 'r', encoding='utf-8') as f:
-                                                                                                                                                                                                            lines = f.readlines()
-
-                                                                                                                                                                                                                if :line_number <= len(lines):
-                                                                                                                                                                                                                line = lines[line_number - 1]
-
-                                                                                                                                                                                                                # Add index check
-                                                                                                                                                                                                                    if :'[' in line and ']' in line:
-                                                                                                                                                                                                                    index_match = re.search(r'\[(\d+)\]', line)
-                                                                                                                                                                                                                        if :index_match:
-                                                                                                                                                                                                                        index = index_match.group(1)
-                                                                                                                                                                                                                        check_line = f"    if :len(data) > {index}:\n"
-                                                                                                                                                                                                                        lines.insert(line_number - 1, check_line)
-                                                                                                                                                                                                                        lines[line_number] = '        ' + lines[line_number]
-
-                                                                                                                                                                                                                        with open(file_path, 'w', encoding='utf-8') as f:
-                                                                                                                                                                                                                        f.writelines(lines)
-
-                                                                                                                                                                                                                        logger.info(f"Added index check in {file_path} at line {line_number}")
-                                                                                                                                                                                                                    return True
-
-                                                                                                                                                                                                                return False
-                                                                                                                                                                                                                    except :Exception as e:
-                                                                                                                                                                                                                    logger.error(f"Error adding index check: {e}")
-                                                                                                                                                                                                                return False
-
-                                                                                                                                                                                                                    def :_create_missing_file_or_directory(self, file_path: str) -> bool:
-                                                                                                                                                                                                                    """Create missing file or directory"""
-                                                                                                                                                                                                                        try:
-                                                                                                                                                                                                                        path = Path(file_path)
-
-                                                                                                                                                                                                                            if :path.suffix:  # It's a file
-                                                                                                                                                                                                                            path.parent.mkdir(parents=True, exist_ok=True)
-                                                                                                                                                                                                                            path.touch()
-                                                                                                                                                                                                                            logger.info(f"Created missing file: {file_path}")
-                                                                                                                                                                                                                                else:  # It's a directory
-                                                                                                                                                                                                                                path.mkdir(parents=True, exist_ok=True)
-                                                                                                                                                                                                                                logger.info(f"Created missing directory: {file_path}")
-
-                                                                                                                                                                                                                            return True
-                                                                                                                                                                                                                                except :Exception as e:
-                                                                                                                                                                                                                                logger.error(f"Error creating missing file/directory: {e}")
-                                                                                                                                                                                                                            return False
-
-                                                                                                                                                                                                                                def :_fix_file_permissions(self, file_path: str) -> bool:
-                                                                                                                                                                                                                                """Fix file permissions"""
-                                                                                                                                                                                                                                    try:
-                                                                                                                                                                                                                                    os.chmod(file_path, 0o644)
-                                                                                                                                                                                                                                    logger.info(f"Fixed permissions for: {file_path}")
-                                                                                                                                                                                                                                return True
-                                                                                                                                                                                                                                    except :Exception as e:
-                                                                                                                                                                                                                                    logger.error(f"Error fixing file permissions: {e}")
-                                                                                                                                                                                                                                return False
-
-                                                                                                                                                                                                                                    def :_optimize_memory_usage(self, file_path: str) -> bool:
-                                                                                                                                                                                                                                    """Optimize memory usage in a file"""
-                                                                                                                                                                                                                                        try:
-                                                                                                                                                                                                                                        with open(file_path, 'r', encoding='utf-8') as f:
-                                                                                                                                                                                                                                        content = f.read()
-
-                                                                                                                                                                                                                                        # Add memory optimization
-                                                                                                                                                                                                                                        optimizations = [
-                                                                                                                                                                                                                                        "import gc",
-                                                                                                                                                                                                                                        "gc.collect()",
-                                                                                                                                                                                                                                        "del unused_variables"
-                                                                                                                                                                                                                                        ]
-
-                                                                                                                                                                                                                                        lines = content.split('\n')
-                                                                                                                                                                                                                                            for :opt in optimizations:
-                                                                                                                                                                                                                                                if :opt not in content:
-                                                                                                                                                                                                                                                lines.append(opt)
-
-                                                                                                                                                                                                                                                content = '\n'.join(lines)
-
-                                                                                                                                                                                                                                                with open(file_path, 'w', encoding='utf-8') as f:
-                                                                                                                                                                                                                                                f.write(content)
-
-                                                                                                                                                                                                                                                logger.info(f"Added memory optimizations to {file_path}")
-                                                                                                                                                                                                                                            return True
-                                                                                                                                                                                                                                                except :Exception as e:
-                                                                                                                                                                                                                                                logger.error(f"Error optimizing memory usage: {e}")
-                                                                                                                                                                                                                                            return False
-
-                                                                                                                                                                                                                                                def :_increase_timeout_values(self, file_path: str, line_number: int) -> bool:
-                                                                                                                                                                                                                                                """Increase timeout values"""
-                                                                                                                                                                                                                                                    try:
-                                                                                                                                                                                                                                                    with open(file_path, 'r', encoding='utf-8') as f:
-                                                                                                                                                                                                                                                    lines = f.readlines()
-
-                                                                                                                                                                                                                                                        if :line_number <= len(lines):
-                                                                                                                                                                                                                                                        line = lines[line_number - 1]
-
-                                                                                                                                                                                                                                                        # Increase timeout values
-                                                                                                                                                                                                                                                        line = re.sub(r'timeout=(\d+)', r'timeout=\1*10', line)
-                                                                                                                                                                                                                                                        line = re.sub(r'timeout=(\d+\.\d+)', r'timeout=\1*10', line)
-
-                                                                                                                                                                                                                                                        lines[line_number - 1] = line
-
-                                                                                                                                                                                                                                                        with open(file_path, 'w', encoding='utf-8') as f:
-                                                                                                                                                                                                                                                        f.writelines(lines)
-
-                                                                                                                                                                                                                                                        logger.info(f"Increased timeout values in {file_path} at line {line_number}")
-                                                                                                                                                                                                                                                    return True
-
-                                                                                                                                                                                                                                                return False
-                                                                                                                                                                                                                                                    except :Exception as e:
-                                                                                                                                                                                                                                                    logger.error(f"Error increasing timeout values: {e}")
-                                                                                                                                                                                                                                                return False
-
-                                                                                                                                                                                                                                                    def :_add_retry_mechanism(self, file_path: str, line_number: int) -> bool:
-                                                                                                                                                                                                                                                    """Add retry mechanism for :connection errors"""
-                                                                                                                                                                                                                                                        try:
-                                                                                                                                                                                                                                                        with open(file_path, 'r', encoding='utf-8') as f:
-                                                                                                                                                                                                                                                        lines = f.readlines()
-
-                                                                                                                                                                                                                                                            if :line_number <= len(lines):
-                                                                                                                                                                                                                                                            # Add retry mechanism
-                                                                                                                                                                                                                                                            retry_code = [
-                                                                                                                                                                                                                                                            "import time",
-                                                                                                                                                                                                                                                            "import random",
-                                                                                                                                                                                                                                                            "",
-                                                                                                                                                                                                                                                            "def retry_operation(operation, max_retries=3, delay=1):",
-                                                                                                                                                                                                                                                            "    for :attempt in range(max_retries):",
-                                                                                                                                                                                                                                                            "        try:",
-                                                                                                                                                                                                                                                            "            return operation()",
-                                                                                                                                                                                                                                                            "        except :Exception as e:",
-                                                                                                                                                                                                                                                            "            if :attempt == max_retries - 1:",
-                                                                                                                                                                                                                                                            "                raise e",
-                                                                                                                                                                                                                                                            "            time.sleep(delay * (2 ** attempt) + random.uniform(0, 1))",
-                                                                                                                                                                                                                                                            ""
-                                                                                                                                                                                                                                                            ]
-
-                                                                                                                                                                                                                                                                for :retry_line in reversed(retry_code):
-                                                                                                                                                                                                                                                                lines.insert(0, retry_line + '\n')
-
-                                                                                                                                                                                                                                                                with open(file_path, 'w', encoding='utf-8') as f:
-                                                                                                                                                                                                                                                                f.writelines(lines)
-
-                                                                                                                                                                                                                                                                logger.info(f"Added retry mechanism to {file_path}")
-                                                                                                                                                                                                                                                            return True
-
-                                                                                                                                                                                                                                                        return False
-                                                                                                                                                                                                                                                            except :Exception as e:
-                                                                                                                                                                                                                                                            logger.error(f"Error adding retry mechanism: {e}")
-                                                                                                                                                                                                                                                        return False
-
-                                                                                                                                                                                                                                                            def :install_required_packages(self) -> bool:
-                                                                                                                                                                                                                                                            """Install all required packages"""
-                                                                                                                                                                                                                                                                try:
-                                                                                                                                                                                                                                                                    for :package in self.required_packages:
-                                                                                                                                                                                                                                                                        if :not self._install_package(package):
-                                                                                                                                                                                                                                                                        logger.warning(f"Failed to install {package}")
-
-                                                                                                                                                                                                                                                                        logger.info("Required packages installation completed")
-                                                                                                                                                                                                                                                                    return True
-                                                                                                                                                                                                                                                                        except :Exception as e:
-                                                                                                                                                                                                                                                                        logger.error(f"Error installing required packages: {e}")
-                                                                                                                                                                                                                                                                    return False
-
-                                                                                                                                                                                                                                                                        def :scan_and_fix_all_files(self, directory: str = '.') -> Dict[str, int]:
-                                                                                                                                                                                                                                                                        """Scan all Python files in a directory and fix common issues"""
-                                                                                                                                                                                                                                                                        results = {'files_processed': 0, 'errors_fixed': 0, 'files_modified': 0}
-
-                                                                                                                                                                                                                                                                            try:
-                                                                                                                                                                                                                                                                                for :root, dirs, files in os.walk(directory):
-                                                                                                                                                                                                                                                                                    for :file in files:
-                                                                                                                                                                                                                                                                                        if :file.endswith('.py'):
-                                                                                                                                                                                                                                                                                        file_path = os.path.join(root, file)
-                                                                                                                                                                                                                                                                                            try:
-                                                                                                                                                                                                                                                                                            # Try to parse the file
-                                                                                                                                                                                                                                                                                            with open(file_path, 'r', encoding='utf-8') as f:
-                                                                                                                                                                                                                                                                                            content = f.read()
-
-                                                                                                                                                                                                                                                                                            # Check for :common issues
-                                                                                                                                                                                                                                                                                            issues_fixed = 0
-
-                                                                                                                                                                                                                                                                                            # Add missing imports
-                                                                                                                                                                                                                                                                                                if :'plt.' in content and 'import matplotlib.pyplot as plt' not in content:
-                                                                                                                                                                                                                                                                                                self._add_plotting_imports(file_path, 1)
-                                                                                                                                                                                                                                                                                                issues_fixed += 1
-
-                                                                                                                                                                                                                                                                                                    if :'threading' in content and 'import threading' not in content:
-                                                                                                                                                                                                                                                                                                    self._add_threading_imports(file_path, 1)
-                                                                                                                                                                                                                                                                                                    issues_fixed += 1
-
-                                                                                                                                                                                                                                                                                                    # Fix matplotlib backend
-                                                                                                                                                                                                                                                                                                        if :'import matplotlib' in content and 'matplotlib.use(' not in content:
-                                                                                                                                                                                                                                                                                                        self._fix_matplotlib_issue(file_path, 1)
-                                                                                                                                                                                                                                                                                                        issues_fixed += 1
-
-                                                                                                                                                                                                                                                                                                        results['files_processed'] += 1
-                                                                                                                                                                                                                                                                                                            if :issues_fixed > 0:
-                                                                                                                                                                                                                                                                                                            results['errors_fixed'] += issues_fixed
-                                                                                                                                                                                                                                                                                                            results['files_modified'] += 1
-
-                                                                                                                                                                                                                                                                                                                except :Exception as e:
-                                                                                                                                                                                                                                                                                                                logger.error(f"Error processing {file_path}: {e}")
-
-                                                                                                                                                                                                                                                                                                                logger.info(f"Scan completed: {results}")
-                                                                                                                                                                                                                                                                                                            return results
-
-                                                                                                                                                                                                                                                                                                                except :Exception as e:
-                                                                                                                                                                                                                                                                                                                logger.error(f"Error scanning files: {e}")
-                                                                                                                                                                                                                                                                                                            return results
-
-
-                                                                                                                                                                                                                                                                                                            # Global resolution engine instance
-                                                                                                                                                                                                                                                                                                            resolution_engine = ErrorResolutionEngine()
-
-
-                                                                                                                                                                                                                                                                                                                def :setup_global_error_resolution():
-                                                                                                                                                                                                                                                                                                                """Setup global error resolution"""
-                                                                                                                                                                                                                                                                                                                # Install required packages
-                                                                                                                                                                                                                                                                                                                resolution_engine.install_required_packages()
-
-                                                                                                                                                                                                                                                                                                                # Scan and fix common issues
-                                                                                                                                                                                                                                                                                                                resolution_engine.scan_and_fix_all_files()
-
-                                                                                                                                                                                                                                                                                                            return resolution_engine
-
-
-                                                                                                                                                                                                                                                                                                                if :__name__ == "__main__":
-                                                                                                                                                                                                                                                                                                                # Test the resolution engine
-                                                                                                                                                                                                                                                                                                                engine = setup_global_error_resolution()
-
-                                                                                                                                                                                                                                                                                                                # Test some fixes
-                                                                                                                                                                                                                                                                                                                test_errors = [
-                                                                                                                                                                                                                                                                                                                ("ImportError", "No module named 'matplotlib'"),
-                                                                                                                                                                                                                                                                                                                ("AttributeError", "'NoneType' object has no attribute 'show'"),
-                                                                                                                                                                                                                                                                                                                ("NameError", "name 'plt' is not defined")
-                                                                                                                                                                                                                                                                                                                ]
-
-                                                                                                                                                                                                                                                                                                                    for :error_type, error_message in test_errors:
-                                                                                                                                                                                                                                                                                                                    success = engine.resolve_error(error_type, error_message)
-                                                                                                                                                                                                                                                                                                                    print(f"Fixed {error_type}: {success}")
+                        logger.error(f"Failed to install {package_name}: {result.stderr}")
+                        
+                except subprocess.TimeoutExpired:
+                    logger.error(f"Package installation timeout for {package_name}")
+                
+                # Try alternative installation methods
+                return self._try_alternative_import_fixes(module_name, file_path)
+            
+            return {
+                'success': False,
+                'method': 'import_analysis',
+                'details': f"Could not extract module name from: {error_message}"
+            }
+            
+        except Exception as e:
+            return {
+                'success': False,
+                'method': 'import_fix_exception',
+                'details': f"Import fix failed: {str(e)}"
+            }
+
+    def _try_alternative_import_fixes(self, module_name: str, file_path: str) -> Dict[str, Any]:
+        """Try alternative methods to fix import errors"""
+        try:
+            if file_path and os.path.exists(file_path):
+                with open(file_path, 'r', encoding='utf-8') as f:
+                    content = f.read()
+                
+                # Check if matplotlib backend issue
+                if module_name in ['matplotlib', 'plt'] and 'matplotlib' in content:
+                    fixed_content = self._fix_matplotlib_backend(content)
+                    if fixed_content != content:
+                        with open(file_path, 'w', encoding='utf-8') as f:
+                            f.write(fixed_content)
+                        
+                        return {
+                            'success': True,
+                            'method': 'matplotlib_backend_fix',
+                            'details': 'Fixed matplotlib backend configuration'
+                        }
+            
+            return {
+                'success': False,
+                'method': 'alternative_import_fixes',
+                'details': f"No alternative fixes available for {module_name}"
+            }
+            
+        except Exception as e:
+            return {
+                'success': False,
+                'method': 'alternative_fix_exception',
+                'details': f"Alternative fix failed: {str(e)}"
+            }
+
+    def _fix_matplotlib_backend(self, content: str) -> str:
+        """Fix matplotlib backend issues"""
+        lines = content.split('\n')
+        fixed_lines = []
+        matplotlib_imported = False
+        backend_set = False
+        
+        for line in lines:
+            # Check if matplotlib is imported
+            if 'import matplotlib' in line and not line.strip().startswith('#'):
+                matplotlib_imported = True
+                fixed_lines.append(line)
+                
+                # Add backend configuration if not already present
+                if not backend_set and 'matplotlib.use' not in content:
+                    fixed_lines.append('matplotlib.use(\'Agg\')')
+                    backend_set = True
+                    
+            elif 'from matplotlib' in line and not line.strip().startswith('#'):
+                # Add matplotlib import with backend before from import
+                if not matplotlib_imported and not backend_set:
+                    fixed_lines.append('import matplotlib')
+                    fixed_lines.append('matplotlib.use(\'Agg\')')
+                    matplotlib_imported = True
+                    backend_set = True
+                fixed_lines.append(line)
+            else:
+                fixed_lines.append(line)
+        
+        return '\n'.join(fixed_lines)
+
+    def _fix_attribute_error(self, error_message: str, file_path: str, line_number: int) -> Dict[str, Any]:
+        """Fix attribute errors"""
+        try:
+            # Common attribute error fixes
+            fixes_applied = []
+            
+            if file_path and os.path.exists(file_path):
+                with open(file_path, 'r', encoding='utf-8') as f:
+                    lines = f.readlines()
+                
+                if 0 <= line_number - 1 < len(lines):
+                    problematic_line = lines[line_number - 1].strip()
+                    
+                    # Fix common matplotlib attribute errors
+                    if 'plt' in error_message and 'matplotlib' not in ''.join(lines[:10]):
+                        # Add matplotlib import at the top
+                        import_line = 'import matplotlib.pyplot as plt\n'
+                        lines.insert(0, import_line)
+                        fixes_applied.append('Added matplotlib.pyplot import')
+                    
+                    # Write back the file
+                    if fixes_applied:
+                        with open(file_path, 'w', encoding='utf-8') as f:
+                            f.writelines(lines)
+                        
+                        return {
+                            'success': True,
+                            'method': 'attribute_error_fix',
+                            'details': f"Applied fixes: {', '.join(fixes_applied)}"
+                        }
+            
+            return {
+                'success': False,
+                'method': 'attribute_error_analysis',
+                'details': f"Could not automatically fix attribute error: {error_message}"
+            }
+            
+        except Exception as e:
+            return {
+                'success': False,
+                'method': 'attribute_fix_exception',
+                'details': f"Attribute fix failed: {str(e)}"
+            }
+
+    def _fix_syntax_error(self, error_message: str, file_path: str, line_number: int) -> Dict[str, Any]:
+        """Fix syntax errors"""
+        try:
+            if file_path and os.path.exists(file_path):
+                with open(file_path, 'r', encoding='utf-8') as f:
+                    lines = f.readlines()
+                
+                if 0 <= line_number - 1 < len(lines):
+                    problematic_line = lines[line_number - 1]
+                    
+                    # Fix common syntax issues
+                    fixes_applied = []
+                    
+                    # Remove malformed colons like "def :function_name():"
+                    if re.search(r'def\s*:\s*\w+', problematic_line):
+                        lines[line_number - 1] = re.sub(r'def\s*:\s*', 'def ', problematic_line)
+                        fixes_applied.append('Fixed malformed function definition')
+                    
+                    # Remove malformed colons like "class :ClassName:"
+                    if re.search(r'class\s*:\s*\w+', problematic_line):
+                        lines[line_number - 1] = re.sub(r'class\s*:\s*', 'class ', problematic_line)
+                        fixes_applied.append('Fixed malformed class definition')
+                    
+                    # Fix malformed except clauses like "except :Exception"
+                    if re.search(r'except\s*:\s*\w+', problematic_line):
+                        lines[line_number - 1] = re.sub(r'except\s*:\s*', 'except ', problematic_line)
+                        fixes_applied.append('Fixed malformed except clause')
+                    
+                    if fixes_applied:
+                        with open(file_path, 'w', encoding='utf-8') as f:
+                            f.writelines(lines)
+                        
+                        return {
+                            'success': True,
+                            'method': 'syntax_error_fix',
+                            'details': f"Applied fixes: {', '.join(fixes_applied)}"
+                        }
+            
+            return {
+                'success': False,
+                'method': 'syntax_error_analysis',
+                'details': f"Could not automatically fix syntax error: {error_message}"
+            }
+            
+        except Exception as e:
+            return {
+                'success': False,
+                'method': 'syntax_fix_exception',
+                'details': f"Syntax fix failed: {str(e)}"
+            }
+
+    def _fix_indentation_error(self, error_message: str, file_path: str, line_number: int) -> Dict[str, Any]:
+        """Fix indentation errors"""
+        try:
+            if file_path and os.path.exists(file_path):
+                with open(file_path, 'r', encoding='utf-8') as f:
+                    lines = f.readlines()
+                
+                if 0 <= line_number - 1 < len(lines):
+                    # Analyze indentation pattern
+                    fixed_lines = self._fix_indentation_pattern(lines, line_number - 1)
+                    
+                    if fixed_lines != lines:
+                        with open(file_path, 'w', encoding='utf-8') as f:
+                            f.writelines(fixed_lines)
+                        
+                        return {
+                            'success': True,
+                            'method': 'indentation_fix',
+                            'details': f"Fixed indentation around line {line_number}"
+                        }
+            
+            return {
+                'success': False,
+                'method': 'indentation_analysis',
+                'details': f"Could not automatically fix indentation: {error_message}"
+            }
+            
+        except Exception as e:
+            return {
+                'success': False,
+                'method': 'indentation_fix_exception',
+                'details': f"Indentation fix failed: {str(e)}"
+            }
+
+    def _fix_indentation_pattern(self, lines: List[str], error_line: int) -> List[str]:
+        """Fix indentation pattern around error line"""
+        fixed_lines = lines.copy()
+        
+        # Simple indentation fix: ensure consistent 4-space indentation
+        for i in range(max(0, error_line - 2), min(len(lines), error_line + 3)):
+            line = lines[i]
+            if line.strip():  # Non-empty line
+                # Count leading spaces
+                leading_spaces = len(line) - len(line.lstrip())
+                # Convert to proper indentation (multiple of 4)
+                if leading_spaces % 4 != 0:
+                    proper_indent = (leading_spaces // 4) * 4
+                    if line.lstrip().startswith(('def ', 'class ', 'if ', 'for ', 'while ', 'try:', 'except', 'with ')):
+                        # These should typically be at a certain level
+                        pass
+                    fixed_lines[i] = ' ' * proper_indent + line.lstrip()
+        
+        return fixed_lines
+
+    def _fix_file_not_found(self, error_message: str, file_path: str, line_number: int) -> Dict[str, Any]:
+        """Fix file not found errors"""
+        try:
+            # Extract missing file path from error message
+            path_match = re.search(r"['\"]([^'\"]+)['\"]", error_message)
+            if path_match:
+                missing_path = path_match.group(1)
+                
+                # Try to create missing directories
+                if '/' in missing_path or '\\' in missing_path:
+                    directory = os.path.dirname(missing_path)
+                    if directory and not os.path.exists(directory):
+                        os.makedirs(directory, exist_ok=True)
+                        
+                        return {
+                            'success': True,
+                            'method': 'directory_creation',
+                            'details': f"Created missing directory: {directory}"
+                        }
+            
+            return {
+                'success': False,
+                'method': 'file_not_found_analysis',
+                'details': f"Could not resolve file not found: {error_message}"
+            }
+            
+        except Exception as e:
+            return {
+                'success': False,
+                'method': 'file_fix_exception',
+                'details': f"File fix failed: {str(e)}"
+            }
+
+    def _fix_permission_error(self, error_message: str, file_path: str, line_number: int) -> Dict[str, Any]:
+        """Fix permission errors"""
+        try:
+            # Extract file path from error message
+            path_match = re.search(r"['\"]([^'\"]+)['\"]", error_message)
+            if path_match:
+                target_path = path_match.group(1)
+                
+                try:
+                    # Try to fix permissions (Unix/Linux systems)
+                    if os.name != 'nt':  # Not Windows
+                        os.chmod(target_path, 0o644)
+                        return {
+                            'success': True,
+                            'method': 'permission_fix',
+                            'details': f"Fixed permissions for: {target_path}"
+                        }
+                except:
+                    pass
+            
+            return {
+                'success': False,
+                'method': 'permission_analysis',
+                'details': f"Could not fix permissions: {error_message}"
+            }
+            
+        except Exception as e:
+            return {
+                'success': False,
+                'method': 'permission_fix_exception',
+                'details': f"Permission fix failed: {str(e)}"
+            }
+
+    def _generic_resolution(self, error_type: str, error_message: str, file_path: str, line_number: int) -> Dict[str, Any]:
+        """Generic resolution approach for unknown error types"""
+        try:
+            # Log the unknown error for future enhancement
+            logger.info(f"Unknown error type encountered: {error_type}")
+            
+            # Try basic fixes
+            if 'import' in error_message.lower():
+                return self._fix_import_error(error_message, file_path, line_number)
+            
+            if 'attribute' in error_message.lower():
+                return self._fix_attribute_error(error_message, file_path, line_number)
+            
+            return {
+                'success': False,
+                'method': 'generic_resolution',
+                'details': f"No specific resolution available for {error_type}"
+            }
+            
+        except Exception as e:
+            return {
+                'success': False,
+                'method': 'generic_resolution_exception',
+                'details': f"Generic resolution failed: {str(e)}"
+            }
+
+    def get_resolution_stats(self) -> Dict[str, Any]:
+        """Get resolution statistics"""
+        stats = {
+            'total_resolutions': len(self.resolution_history),
+            'success_by_type': {},
+            'recent_resolutions': list(self.resolution_history)[-10:],
+            'overall_success_rate': 0
+        }
+        
+        total_successes = 0
+        for error_type in self.total_attempts:
+            successes = self.success_rate[error_type]
+            attempts = self.total_attempts[error_type]
+            success_rate = (successes / attempts * 100) if attempts > 0 else 0
+            
+            stats['success_by_type'][error_type] = {
+                'attempts': attempts,
+                'successes': successes,
+                'success_rate': success_rate
+            }
+            
+            total_successes += successes
+        
+        total_attempts = sum(self.total_attempts.values())
+        if total_attempts > 0:
+            stats['overall_success_rate'] = (total_successes / total_attempts * 100)
+        
+        return stats
+
+    def export_resolution_report(self) -> str:
+        """Export resolution report to file"""
+        try:
+            stats = self.get_resolution_stats()
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            report_file = f"logs/error_resolution_report_{timestamp}.json"
+            
+            with open(report_file, 'w') as f:
+                json.dump(stats, f, indent=2, default=str)
+            
+            logger.info(f"Resolution report exported to: {report_file}")
+            return report_file
+            
+        except Exception as e:
+            logger.error(f"Failed to export resolution report: {e}")
+            return ""
+
+
+def setup_global_error_resolution():
+    """Setup global error resolution engine"""
+    global error_resolution_engine
+    
+    try:
+        error_resolution_engine = ErrorResolutionEngine()
+        logger.info("Error Resolution Engine initialized successfully")
+        return error_resolution_engine
+        
+    except Exception as e:
+        logger.error(f"Failed to initialize Error Resolution Engine: {e}")
+        return None
+
+
+if __name__ == "__main__":
+    # Test the error resolution engine
+    engine = setup_global_error_resolution()
+    
+    if engine:
+        # Test resolution
+        test_error = {
+            'error_type': 'ImportError',
+            'error_message': "No module named 'matplotlib'",
+            'file_path': 'test_file.py',
+            'line_number': 1
+        }
+        
+        result = engine.resolve_error(test_error)
+        print(f"Resolution result: {result}")
+        
+        # Print stats
+        stats = engine.get_resolution_stats()
+        print(f"Resolution stats: {stats}")
