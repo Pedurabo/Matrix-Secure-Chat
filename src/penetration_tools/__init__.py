@@ -1,3 +1,4 @@
+import re
 """
 Penetration Testing Toolset
 

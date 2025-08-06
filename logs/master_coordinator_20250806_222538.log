@@ -1,0 +1,18 @@
+2025-08-06 22:25:38,686 - __main__ - INFO - Master coordinator logging initialized: logs/master_coordinator_20250806_222538.log
+2025-08-06 22:25:38,687 - __main__ - INFO - Master Team Coordinator initialized for Error Monitoring & Logging System
+2025-08-06 22:25:38,689 - __main__ - INFO - Starting complete project execution
+2025-08-06 22:25:38,690 - __main__ - INFO - COORDINATION: PROJECT_START - Starting complete project execution
+2025-08-06 22:25:38,691 - __main__ - INFO - Starting Phase 1
+2025-08-06 22:25:38,691 - __main__ - INFO - COORDINATION: PHASE_START - Starting Phase 1
+2025-08-06 22:25:38,698 - __main__ - INFO - Team Team 9 waiting for Team 8 to complete
+2025-08-06 22:25:38,698 - __main__ - INFO - Teams ready for Phase 1: ['Team 8']
+2025-08-06 22:25:38,702 - __main__ - INFO - COORDINATION: TEAM_START - Starting Team 8
+2025-08-06 22:25:38,767 - __main__ - INFO - COORDINATION: TEAM_FAILED - Team 8 failed
+2025-08-06 22:25:38,767 - __main__ - ERROR - Team Team 8 failed:   File "C:\Users\HP\Desktop\projects 2025\penetration tools\monitoring\team_8_system_monitoring_launcher.py", line 19
+    try:
+IndentationError: unexpected indent
+
+2025-08-06 22:25:38,768 - __main__ - INFO - COORDINATION: PHASE_FAILED - Phase 1 failed
+2025-08-06 22:25:38,768 - __main__ - ERROR - Phase 1 failed: 0/1 teams succeeded
+2025-08-06 22:25:38,768 - __main__ - ERROR - Phase 1 failed, stopping execution
+2025-08-06 22:25:38,775 - __main__ - INFO - Project report saved: logs/project_report_20250806_222538.json

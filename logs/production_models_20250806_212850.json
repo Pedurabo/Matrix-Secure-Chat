@@ -1,0 +1,26 @@
+{
+  "error_prediction_model": {
+    "version": "1.0.0",
+    "type": "regression",
+    "accuracy": 0.85,
+    "deployment_status": "active",
+    "endpoint": "/api/v1/predict/errors",
+    "model_file": "models/error_prediction_v1.0.0.pkl"
+  },
+  "severity_classification_model": {
+    "version": "1.0.0",
+    "type": "classification",
+    "accuracy": 0.9,
+    "deployment_status": "active",
+    "endpoint": "/api/v1/classify/severity",
+    "model_file": "models/severity_classification_v1.0.0.pkl"
+  },
+  "resolution_time_model": {
+    "version": "1.0.0",
+    "type": "regression",
+    "accuracy": 0.8,
+    "deployment_status": "active",
+    "endpoint": "/api/v1/predict/resolution_time",
+    "model_file": "models/resolution_time_v1.0.0.pkl"
+  }
+}

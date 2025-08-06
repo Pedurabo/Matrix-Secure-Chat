@@ -1,0 +1,43 @@
+{
+  "error_trends": {
+    "hourly": {},
+    "daily": {},
+    "weekly": {}
+  },
+  "error_distribution": {
+    "ImportError": 0,
+    "AttributeError": 0,
+    "NameError": 0,
+    "SyntaxError": 0,
+    "TypeError": 0,
+    "ValueError": 0,
+    "Other": 3
+  },
+  "module_analysis": {
+    "monitoring": 5,
+    "core": 3,
+    "utils": 2,
+    "other": 1
+  },
+  "severity_breakdown": {
+    "CRITICAL": 2,
+    "HIGH": 5,
+    "MEDIUM": 8,
+    "LOW": 3
+  },
+  "resolution_stats": {
+    "total_errors": 18,
+    "resolved_errors": 5,
+    "resolution_rate": 27.8,
+    "avg_resolution_time": 300
+  },
+  "performance_metrics": [
+    {
+      "timestamp": "2025-08-06T21:23:25.861338",
+      "cpu_usage": 40.4,
+      "memory_usage": 95.2,
+      "disk_usage": 73.7,
+      "error_count": 18
+    }
+  ]
+}

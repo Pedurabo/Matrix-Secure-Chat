@@ -1,0 +1,10 @@
+{
+  "git_integration": true,
+  "automated_testing": true,
+  "automated_deployment": true,
+  "environment_management": {
+    "development": "active",
+    "staging": "active",
+    "production": "active"
+  }
+}

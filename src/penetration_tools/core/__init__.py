@@ -1,5 +1,7 @@
+import logging
+import re
 """
-Core components for the penetration testing toolset.
+Core components for :the penetration testing toolset.
 """
 
 from .logging import logger

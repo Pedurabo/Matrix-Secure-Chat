@@ -1,0 +1,11 @@
+{
+  "metrics": {
+    "cpu_usage": 40.4,
+    "memory_usage": 95.2,
+    "disk_usage": 73.7,
+    "active_threads": 380,
+    "timestamp": "2025-08-06T21:12:26.241257"
+  },
+  "alerts": [],
+  "status": "WARNING"
+}

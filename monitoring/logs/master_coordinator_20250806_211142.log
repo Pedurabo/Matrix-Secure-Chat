@@ -1,0 +1,47 @@
+2025-08-06 21:11:42,284 - __main__ - INFO - Master coordinator logging initialized: logs/master_coordinator_20250806_211142.log
+2025-08-06 21:11:42,284 - __main__ - INFO - Master Team Coordinator initialized for Error Monitoring & Logging System
+2025-08-06 21:11:42,285 - __main__ - INFO - Starting Error Monitoring & Logging System - All Phases
+2025-08-06 21:11:42,285 - __main__ - INFO - COORDINATION: PROJECT_START - Starting Error Monitoring & Logging System
+2025-08-06 21:11:42,285 - __main__ - INFO - Running Phase 1/4
+2025-08-06 21:11:42,286 - __main__ - INFO - Starting Phase 1
+2025-08-06 21:11:42,286 - __main__ - INFO - COORDINATION: PHASE_START - Starting Phase 1
+2025-08-06 21:11:42,286 - __main__ - INFO - Team Team 9 waiting for Team 8 to complete
+2025-08-06 21:11:42,287 - __main__ - INFO - Teams ready for Phase 1: ['Team 8']
+2025-08-06 21:11:42,288 - __main__ - INFO - COORDINATION: TEAM_START - Starting Team 8
+2025-08-06 21:12:02,281 - __main__ - INFO - COORDINATION: TEAM_FAILED - Team 8 failed
+2025-08-06 21:12:02,281 - __main__ - ERROR - Team Team 8 failed: Traceback (most recent call last):
+  File "C:\Users\HP\Desktop\projects 2025\penetration tools\monitoring\team_8_system_monitoring_launcher.py", line 358, in <module>
+    main()
+    ~~~~^^
+  File "C:\Users\HP\Desktop\projects 2025\penetration tools\monitoring\team_8_system_monitoring_launcher.py", line 335, in main
+    print("\U0001f6a8 Team 8: System Monitoring - Error Monitoring Task Launcher")
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python313\Lib\encodings\cp1252.py", line 19, in encode
+    return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeEncodeError: 'charmap' codec can't encode character '\U0001f6a8' in position 0: character maps to <undefined>
+
+2025-08-06 21:12:02,282 - __main__ - INFO - COORDINATION: PHASE_PARTIAL - Phase 1 partially completed
+2025-08-06 21:12:02,283 - __main__ - WARNING - Phase 1 partially completed: 0/1 teams successful
+2025-08-06 21:12:02,283 - __main__ - INFO - Waiting 30 seconds before next phase...
+2025-08-06 21:12:32,284 - __main__ - INFO - Running Phase 2/4
+2025-08-06 21:12:32,285 - __main__ - INFO - Starting Phase 2
+2025-08-06 21:12:32,285 - __main__ - INFO - COORDINATION: PHASE_START - Starting Phase 2
+2025-08-06 21:12:32,286 - __main__ - INFO - Team Team 6 waiting for Team 8 to complete
+2025-08-06 21:12:32,286 - __main__ - INFO - Team Team 7 waiting for Team 6 to complete
+2025-08-06 21:12:32,287 - __main__ - WARNING - No teams ready for Phase 2
+2025-08-06 21:12:32,287 - __main__ - INFO - Waiting 30 seconds before next phase...
+2025-08-06 21:13:02,288 - __main__ - INFO - Running Phase 3/4
+2025-08-06 21:13:02,288 - __main__ - INFO - Starting Phase 3
+2025-08-06 21:13:02,289 - __main__ - INFO - COORDINATION: PHASE_START - Starting Phase 3
+2025-08-06 21:13:02,289 - __main__ - INFO - Team Team 2 waiting for Team 6 to complete
+2025-08-06 21:13:02,289 - __main__ - INFO - Team Team 1 waiting for Team 2 to complete
+2025-08-06 21:13:02,290 - __main__ - WARNING - No teams ready for Phase 3
+2025-08-06 21:13:02,290 - __main__ - INFO - Waiting 30 seconds before next phase...
+2025-08-06 21:13:32,291 - __main__ - INFO - Running Phase 4/4
+2025-08-06 21:13:32,292 - __main__ - INFO - Starting Phase 4
+2025-08-06 21:13:32,293 - __main__ - INFO - COORDINATION: PHASE_START - Starting Phase 4
+2025-08-06 21:13:32,293 - __main__ - INFO - Team Team 3 waiting for Team 1 to complete
+2025-08-06 21:13:32,294 - __main__ - INFO - Team Team 5 waiting for Team 3 to complete
+2025-08-06 21:13:32,294 - __main__ - WARNING - No teams ready for Phase 4
+2025-08-06 21:13:32,296 - __main__ - INFO - Final report generated: logs/master_coordinator_report_20250806_211332.json

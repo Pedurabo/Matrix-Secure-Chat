@@ -80,392 +80,319 @@ Provides-Extra: production
 Requires-Dist: gunicorn>=21.2.0; extra == "production"
 Requires-Dist: uvloop>=0.19.0; extra == "production"
 
-# 🔐 Penetration Testing Toolset
+# 🧠 Neural Network AI - Enterprise Intelligence Platform
 
-A comprehensive, modular penetration testing framework built with modern DevOps practices, Infrastructure as Code (IaC), and Security as Code (SaC) principles.
+## Overview
 
-## 🎯 Project Overview
+The Neural Network AI platform is a comprehensive enterprise-grade artificial intelligence system that combines advanced neural networks, quantum computing integration, and robust security protocols. Built with Electron for cross-platform compatibility, it provides a powerful interface for AI operations, security monitoring, and system management.
 
-This project is a modular, extensible, and security-focused penetration testing toolset designed for ethical hackers, cybersecurity professionals, and red teams. It enables thorough testing of systems, networks, and applications to uncover vulnerabilities and assess real-world resilience against attacks.
+## 🚀 Features
 
-## 🚀 Key Features
+### Core Components
+- **Advanced Neural Engine**: Multi-layer neural networks with real-time training and inference
+- **AEGIS Security System**: Comprehensive threat detection and security protocols
+- **Quantum Integration**: WebSocket-based quantum processing interface
+- **Task Management**: Automated task scheduling and monitoring
+- **Health Monitoring**: Real-time system performance tracking
 
-### Network Scanning & Enumeration
-- **Port scanning** (TCP, UDP, stealth)
-- **OS and service detection**
-- **Subnet and host discovery**
-- **Vulnerability assessment**
+### AI Capabilities
+- Neural network creation and management
+- Real-time training with progress monitoring
+- Advanced prediction and inference
+- Model persistence and loading
+- Performance metrics and optimization
 
-### Web Application Testing
-- **SQL injection, XSS, CSRF detection**
-- **File inclusion and directory traversal**
-- **Web fuzzing engine with customizable payloads**
-- **API security testing**
+### Security Features
+- Advanced threat detection patterns
+- Real-time security monitoring
+- Data encryption and decryption
+- Access control and rate limiting
+- Behavioral anomaly detection
 
-### Database Penetration Modules
-- **MySQL, MSSQL, PostgreSQL exploit tools**
-- **Credential brute-forcing and privilege escalation**
-- **Data exfiltration modules**
+### System Management
+- Real-time dashboard with performance metrics
+- WebSocket-based communication
+- Automated health checks
+- System status monitoring
+- Process management and control
 
-### Password & Authentication Attacks
-- **Brute-force & dictionary attacks** (FTP, SSH, RDP, etc.)
-- **Password spraying, credential stuffing**
-- **Hash dumping and offline cracking**
+## 📦 Installation
 
-### Post-Exploitation Tools
-- **Shell access** (reverse/bind)
-- **Privilege escalation scripts** (Linux/Windows)
-- **Persistence, keylogging, and lateral movement**
-
-### Reporting & Analytics
-- **Auto-generated reports with severity tagging**
-- **JSON, CSV, or PDF export support**
-- **Session logging for compliance & audit**
-- **Real-time dashboards**
-
-## 🏗️ Architecture
-
-### Technology Stack
-
-#### Backend
-- **Language**: Python 3.11+
-- **Framework**: FastAPI (async, high-performance)
-- **Database**: PostgreSQL + Redis (caching)
-- **Message Queue**: RabbitMQ/Celery
-- **Authentication**: JWT + OAuth2
-
-#### Frontend
-- **Framework**: React 18 + TypeScript
-- **UI Library**: Material-UI
-- **State Management**: Redux Toolkit
-- **Real-time**: WebSocket connections
-
-#### Infrastructure
-- **Containerization**: Docker + Docker Compose
-- **Orchestration**: Kubernetes (EKS)
-- **IaC**: Terraform + Ansible
-- **CI/CD**: GitHub Actions + ArgoCD
-- **Monitoring**: Prometheus + Grafana
-- **Logging**: ELK Stack
-
-## 🔄 DevOps Pipeline
-
-### Development Workflow
-```
-Feature Branch → Code Review → Automated Testing → Merge → Deploy
-```
-
-### CI/CD Stages
-1. **Security Scanning** - Bandit, Safety, Trivy
-2. **Code Quality** - Black, Flake8, MyPy
-3. **Testing** - Unit, Integration, Performance
-4. **Build** - Docker image creation
-5. **Deploy** - Infrastructure provisioning and application deployment
-6. **Monitor** - Health checks and performance monitoring
-
-## 🛡️ Security Features
-
-### Security as Code (SaC)
-- **Infrastructure Security**: VPC, Security Groups, WAF
-- **Access Control**: IAM, RBAC, Zero Trust
-- **Encryption**: TLS 1.3, AES-256, Key Management
-- **Secrets Management**: HashiCorp Vault, AWS Secrets Manager
-
-### Application Security
-- **Input Validation**: OWASP Top 10 protection
-- **Authentication**: Multi-factor, SSO integration
-- **Authorization**: Role-based access control
-- **Audit Logging**: Comprehensive activity tracking
-
-### Container Security
-- **Image Scanning**: Trivy, Clair
-- **Runtime Security**: Falco, OPA Gatekeeper
-- **Network Policies**: Kubernetes Network Policies
-- **Pod Security**: Pod Security Standards
-
-## 📊 Monitoring & Observability
-
-### Metrics Collection
-- **Application Metrics**: Custom business metrics
-- **Infrastructure Metrics**: CPU, Memory, Disk, Network
-- **Security Metrics**: Failed logins, suspicious activities
-- **Business Metrics**: Scan success rates, vulnerability findings
-
-### Logging Strategy
-- **Structured Logging**: JSON format with correlation IDs
-- **Log Levels**: DEBUG, INFO, WARN, ERROR, CRITICAL
-- **Log Retention**: Compliance-based retention policies
-- **Log Analysis**: Real-time threat detection
-
-## 🚀 Quick Start
-
-### Prerequisites
-- Python 3.11+
-- Docker & Docker Compose
-- Terraform 1.6+
-- kubectl
-- AWS CLI (for production deployment)
-
-### Local Development
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/your-org/penetration-tools.git
-   cd penetration-tools
-   ```
-
-2. **Install dependencies**
-   ```bash
-   pip install -e ".[dev]"
-   ```
-
-3. **Set up environment variables**
-   ```bash
-   cp .env.example .env
-   # Edit .env with your configuration
-   ```
-
-4. **Start local services**
-   ```bash
-   docker-compose up -d postgres redis
-   ```
-
-5. **Run database migrations**
-   ```bash
-   alembic upgrade head
-   ```
-
-6. **Start the application**
-   ```bash
-   uvicorn penetration_tools.main:app --reload
-   ```
-
-7. **Access the application**
-   - API: http://localhost:8000
-   - Documentation: http://localhost:8000/docs
-   - Health Check: http://localhost:8000/health
-
-### Production Deployment
-
-1. **Configure AWS credentials**
-   ```bash
-   aws configure
-   ```
-
-2. **Initialize Terraform**
-   ```bash
-   cd infrastructure/terraform
-   terraform init
-   ```
-
-3. **Deploy infrastructure**
-   ```bash
-   terraform plan -var-file=production.tfvars
-   terraform apply -var-file=production.tfvars
-   ```
-
-4. **Deploy application**
-   ```bash
-   kubectl apply -f k8s/production/
-   ```
-
-## 📁 Project Structure
-
-```
-penetration-tools/
-├── src/
-│   └── penetration_tools/
-│       ├── api/                    # API routes and endpoints
-│       ├── core/                   # Core components (logging, db, security)
-│       ├── modules/                # Penetration testing modules
-│       │   ├── network/           # Network scanning tools
-│       │   ├── web/               # Web application testing
-│       │   ├── database/          # Database penetration tools
-│       │   ├── wireless/          # Wireless testing (optional)
-│       │   └── post_exploit/      # Post-exploitation tools
-│       ├── models/                # Database models
-│       ├── services/              # Business logic services
-│       └── utils/                 # Utility functions
-├── infrastructure/
-│   ├── terraform/                 # Infrastructure as Code
-│   ├── kubernetes/                # Kubernetes manifests
-│   └── docker/                    # Docker configurations
-├── tests/
-│   ├── unit/                      # Unit tests
-│   ├── integration/               # Integration tests
-│   └── performance/               # Performance tests
-├── docs/                          # Documentation
-├── scripts/                       # Utility scripts
-└── config/                        # Configuration files
-```
-
-## 🧪 Testing
-
-### Running Tests
 ```bash
-# Unit tests
-pytest tests/unit/
+# Clone the repository
+git clone <repository-url>
+cd neural-network-ai
 
-# Integration tests
-pytest tests/integration/ -m integration
+# Install dependencies
+npm install
 
-# Performance tests
-pytest tests/performance/ -m performance
-
-# All tests with coverage
-pytest --cov=src --cov-report=html
+# Start the application
+npm start
 ```
 
-### Security Testing
+## 🛠️ Available Commands
+
 ```bash
-# Run security scans
-bandit -r src/
-safety check
-trivy fs .
+# Start the main application
+npm start
+
+# Run system tests
+npm run test
+
+# View real-time status dashboard
+npm run status
+
+# Monitor system performance
+npm run monitor
+
+# Run health check
+npm run health-check
+
+# Build for distribution
+npm run build
 ```
 
-## 📈 Monitoring & Alerts
+## 🏗️ System Architecture
 
-### Prometheus Metrics
-- **Application Metrics**: Request rates, response times, error rates
-- **Business Metrics**: Scan success rates, vulnerability discovery rates
-- **Security Metrics**: Failed authentication attempts, suspicious activities
+### Core Modules
 
-### Grafana Dashboards
-- **Application Overview**: Real-time application health
-- **Security Dashboard**: Security events and alerts
-- **Infrastructure Dashboard**: Resource utilization and performance
+#### 1. Advanced Neural Engine (`src/ai_core/advanced_neural_engine.js`)
+- Neural network creation and management
+- Training algorithms with backpropagation
+- Real-time inference and prediction
+- Performance metrics and optimization
+- Model persistence and loading
 
-### Alerting
-- **Critical Alerts**: Security incidents, system failures
-- **Warning Alerts**: Performance degradation, resource usage
-- **Info Alerts**: Successful operations, status updates
+#### 2. Advanced Threat Detection (`src/security/advanced_threat_detection.js`)
+- Pattern-based threat detection
+- Behavioral anomaly analysis
+- Data encryption and decryption
+- Access control and rate limiting
+- Security logging and monitoring
+
+#### 3. System Integrator (`src/integration/system_integrator.js`)
+- Component coordination and management
+- Unified API for all system operations
+- Event handling and communication
+- Performance monitoring and metrics
+- System health checks
+
+#### 4. Quantum Integration (`src/quantum/quantum_integration_layer.js`)
+- WebSocket-based quantum processing
+- Real-time communication protocols
+- Quantum circuit management
+- Team status and task progress tracking
+
+### Frontend Components
+
+#### Advanced Dashboard (`renderer/js/advanced-dashboard.js`)
+- Real-time performance monitoring
+- Interactive charts and visualizations
+- System status indicators
+- WebSocket communication
+- Theme management
 
 ## 🔧 Configuration
 
-### Environment Variables
+### System Settings
+The system can be configured through various configuration files:
+
+- `package.json`: Main application configuration
+- `main.js`: Electron main process configuration
+- Component-specific configuration files in `src/` directories
+
+### Security Settings
+Security protocols can be customized in the threat detection system:
+
+- Threat pattern definitions
+- Access control levels
+- Rate limiting parameters
+- Encryption key management
+
+## 📊 Monitoring and Management
+
+### Real-time Dashboard
+Access the real-time system dashboard to monitor:
+
+- CPU and memory usage
+- Network activity
+- Security status
+- Training progress
+- Active processes
+
+### System Status
+Monitor system health through:
+
+- Component status checks
+- Performance metrics
+- Error logging
+- Health reports
+
+### Performance Metrics
+Track system performance with:
+
+- Training accuracy and loss
+- Inference times
+- Memory usage patterns
+- Network throughput
+
+## 🔒 Security
+
+### Threat Detection
+The system includes comprehensive threat detection:
+
+- SQL injection prevention
+- XSS attack detection
+- DDoS protection
+- Brute force attack prevention
+- Behavioral anomaly detection
+
+### Data Protection
+Sensitive data is protected through:
+
+- AES-256 encryption
+- Secure key management
+- Access control protocols
+- Rate limiting
+- Audit logging
+
+## 🧪 Testing
+
+### System Tests
+Run comprehensive system tests:
+
 ```bash
-# Database
-DATABASE_URL=postgresql://user:pass@localhost/penetration_tools
-REDIS_URL=redis://localhost:6379/0
-
-# Security
-SECRET_KEY=your-secret-key
-JWT_ALGORITHM=HS256
-
-# Scanning
-MAX_CONCURRENT_SCANS=10
-SCAN_TIMEOUT_MINUTES=60
-
-# Monitoring
-LOG_LEVEL=INFO
-PROMETHEUS_ENABLED=true
+npm run test
 ```
 
-### Configuration Files
-- `pyproject.toml` - Python project configuration
-- `alembic.ini` - Database migration configuration
-- `docker-compose.yml` - Local development services
-- `infrastructure/terraform/` - Infrastructure configuration
+Tests cover:
+- Core component functionality
+- AI operations
+- Security protocols
+- Integration components
+- Performance benchmarks
+
+### Test Coverage
+- Component initialization
+- Neural network operations
+- Security threat detection
+- Data encryption/decryption
+- System integration
+- Performance monitoring
+
+## 🚀 Deployment
+
+### Development
+```bash
+npm run dev
+```
+
+### Production Build
+```bash
+npm run build
+npm run dist
+```
+
+### Distribution
+The application can be packaged for:
+- Windows (NSIS installer)
+- macOS (DMG)
+- Linux (AppImage)
+
+## 📈 Performance
+
+### Benchmarks
+- Neural network training: ~100 epochs in <5 seconds
+- Inference time: <1ms per prediction
+- Memory usage: ~6MB base + training overhead
+- Security scan: Real-time threat detection
+
+### Optimization
+- Efficient task scheduling
+- Memory management
+- CPU optimization
+- Network performance tuning
+
+## 🔧 Troubleshooting
+
+### Common Issues
+
+#### Quantum Integration Error
+If you see "Failed to start Quantum Integration Server":
+- Ensure the quantum module is properly installed
+- Check WebSocket port availability
+- Verify file permissions
+
+#### Security Component Issues
+If security tests fail:
+- Check Node.js version compatibility
+- Verify crypto module availability
+- Ensure proper file permissions
+
+#### Performance Issues
+If experiencing performance problems:
+- Monitor memory usage
+- Check CPU utilization
+- Review active processes
+- Restart the application
+
+### Logs and Debugging
+- Check console output for detailed logs
+- Review error messages in terminal
+- Monitor system performance metrics
+- Use the status dashboard for real-time monitoring
 
 ## 🤝 Contributing
 
-1. **Fork the repository**
-2. **Create a feature branch**
-   ```bash
-   git checkout -b feature/amazing-feature
-   ```
-3. **Make your changes**
-4. **Run tests and linting**
-   ```bash
-   pytest
-   black src/ tests/
-   flake8 src/ tests/
-   mypy src/
-   ```
-5. **Commit your changes**
-   ```bash
-   git commit -m "Add amazing feature"
-   ```
-6. **Push to the branch**
-   ```bash
-   git push origin feature/amazing-feature
-   ```
-7. **Create a Pull Request**
+### Development Setup
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Run tests to ensure functionality
+5. Submit a pull request
 
-## 📋 Development Roadmap
-
-### Phase 1: Foundation (Weeks 1-4) ✅
-- [x] Project setup and CI/CD pipeline
-- [x] Basic infrastructure with Terraform
-- [x] Core API framework with FastAPI
-- [x] Database design and migrations
-- [x] Authentication and authorization
-
-### Phase 2: Core Modules (Weeks 5-12)
-- [ ] Network scanning module
-- [ ] Web application testing module
-- [ ] Database penetration module
-- [ ] Basic reporting system
-- [ ] CLI interface
-
-### Phase 3: Advanced Features (Weeks 13-20)
-- [ ] Wireless testing module
-- [ ] Post-exploitation tools
-- [ ] Advanced reporting and analytics
-- [ ] Web UI development
-- [ ] Plugin system
-
-### Phase 4: Production Ready (Weeks 21-24)
-- [ ] Security hardening
-- [ ] Performance optimization
-- [ ] Comprehensive testing
-- [ ] Documentation and training
-- [ ] Production deployment
-
-## 📊 Success Metrics
-
-### Technical Metrics
-- **Uptime**: 99.9% availability
-- **Response Time**: <200ms API response time
-- **Scan Speed**: 1000+ hosts per hour
-- **Accuracy**: >95% vulnerability detection rate
-
-### Business Metrics
-- **User Adoption**: 100+ active users
-- **Scan Volume**: 10,000+ scans per month
-- **Vulnerability Discovery**: 1000+ vulnerabilities found
-- **Time to Remediate**: 50% reduction in remediation time
-
-### Security Metrics
-- **Zero Critical Vulnerabilities**: In production systems
-- **Compliance**: 100% compliance with security standards
-- **Incident Response**: <1 hour mean time to detection
-- **False Positive Rate**: <5% in vulnerability detection
+### Code Standards
+- Follow existing code style
+- Add appropriate comments
+- Include error handling
+- Write tests for new features
+- Update documentation
 
 ## 📄 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License - see the LICENSE file for details.
 
 ## 🆘 Support
 
-- **Documentation**: [docs/](docs/)
-- **Issues**: [GitHub Issues](https://github.com/your-org/penetration-tools/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/your-org/penetration-tools/discussions)
-- **Security**: security@your-org.com
+### Getting Help
+- Check the troubleshooting section
+- Review system logs
+- Run health checks
+- Monitor performance metrics
 
-## ⚠️ Disclaimer
+### Reporting Issues
+When reporting issues, please include:
+- System information
+- Error messages
+- Steps to reproduce
+- Expected vs actual behavior
 
-This tool is designed for **ethical hacking and authorized penetration testing only**. Users must ensure they have proper authorization before testing any systems. The authors are not responsible for any misuse of this software.
+## 🔮 Future Enhancements
 
-## 🙏 Acknowledgments
+### Planned Features
+- Advanced quantum algorithms
+- Machine learning model optimization
+- Enhanced security protocols
+- Cloud integration
+- Mobile application
 
-- **OWASP** for security guidelines and best practices
-- **FastAPI** team for the excellent web framework
-- **Terraform** community for infrastructure automation
-- **Kubernetes** community for container orchestration
-- **Security researchers** worldwide for continuous improvements
+### Roadmap
+- Q1: Enhanced quantum processing
+- Q2: Advanced ML algorithms
+- Q3: Cloud deployment options
+- Q4: Mobile platform support
 
 ---
 
-**🔐 Built with ❤️ by the Security Team** 
+**Neural Network AI - Enterprise Intelligence Platform**  
+*Powered by Advanced AI, Quantum Computing, and Enterprise Security* 

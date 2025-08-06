@@ -1,9 +1,5 @@
-# Main Terraform configuration for Penetration Testing Toolset
-# Infrastructure as Code with Security as Code principles
-
 terraform {
-  required_version = ">= 1.6.0"
-  
+  required_version = ">= 1.0"
   required_providers {
     aws = {
       source  = "hashicorp/aws"
@@ -21,16 +17,11 @@ terraform {
   
   backend "s3" {
     bucket = "penetration-tools-terraform-state"
-    key    = "infrastructure/terraform.tfstate"
+    key    = "production/terraform.tfstate"
     region = "us-west-2"
-    
-    # Enable state locking and encryption
-    dynamodb_table = "terraform-state-lock"
-    encrypt        = true
   }
 }
 
-# Provider configuration
 provider "aws" {
   region = var.aws_region
   
@@ -39,257 +30,346 @@ provider "aws" {
       Project     = "penetration-tools"
       Environment = var.environment
       ManagedBy   = "terraform"
-      Owner       = "security-team"
     }
   }
 }
 
 # VPC and Networking
 module "vpc" {
-  source = "./modules/vpc"
+  source = "terraform-aws-modules/vpc/aws"
+  version = "5.0.0"
   
-  environment = var.environment
-  vpc_cidr    = var.vpc_cidr
+  name = "${var.project_name}-vpc"
+  cidr = var.vpc_cidr
   
-  # Security: Private subnets for application
-  private_subnets = var.private_subnets
-  public_subnets  = var.public_subnets
+  azs             = var.availability_zones
+  private_subnets = var.private_subnet_cidrs
+  public_subnets  = var.public_subnet_cidrs
   
-  # Enable VPC Flow Logs for security monitoring
-  enable_flow_logs = true
-  flow_log_retention_days = 30
+  enable_nat_gateway = true
+  single_nat_gateway = false
+  one_nat_gateway_per_az = true
+  
+  enable_dns_hostnames = true
+  enable_dns_support   = true
+  
+  tags = {
+    Environment = var.environment
+  }
 }
 
 # EKS Cluster
 module "eks" {
-  source = "./modules/eks"
+  source  = "terraform-aws-modules/eks/aws"
+  version = "~> 19.0"
   
-  environment = var.environment
-  cluster_name = "penetration-tools-${var.environment}"
+  cluster_name    = "${var.project_name}-cluster"
+  cluster_version = "1.28"
   
   vpc_id     = module.vpc.vpc_id
-  subnet_ids = module.vpc.private_subnet_ids
+  subnet_ids = module.vpc.private_subnets
   
-  # Security: Node groups with security hardening
-  node_groups = {
-    app = {
-      desired_capacity = var.app_node_desired_capacity
-      max_capacity     = var.app_node_max_capacity
-      min_capacity     = var.app_node_min_capacity
+  cluster_endpoint_public_access = true
+  
+  eks_managed_node_groups = {
+    general = {
+      desired_capacity = 2
+      min_capacity     = 1
+      max_capacity     = 5
       
-      instance_types = ["t3.medium", "t3.large"]
+      instance_types = ["t3.medium"]
+      capacity_type  = "ON_DEMAND"
       
-      # Security: Use latest Amazon Linux 2 EKS optimized AMI
-      ami_type = "AL2_x86_64"
+      labels = {
+        Environment = var.environment
+        NodeGroup   = "general"
+      }
       
-      # Security: Enable encryption at rest
-      disk_size = 50
-      disk_type = "gp3"
+      tags = {
+        ExtraTag = "eks-node-group"
+      }
+    }
+    
+    spot = {
+      desired_capacity = 1
+      min_capacity     = 1
+      max_capacity     = 3
       
-      # Security: IAM roles with least privilege
-      iam_role_additional_policies = [
-        "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy",
-        "arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy",
-        "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
-      ]
+      instance_types = ["t3.medium"]
+      capacity_type  = "SPOT"
+      
+      labels = {
+        Environment = var.environment
+        NodeGroup   = "spot"
+      }
+      
+      taints = [{
+        key    = "market"
+        value  = "spot"
+        effect = "NO_SCHEDULE"
+      }]
+      
+      tags = {
+        ExtraTag = "eks-node-group"
+      }
     }
   }
   
-  # Security: Enable cluster logging
-  cluster_enabled_log_types = ["api", "audit", "authenticator", "controllerManager", "scheduler"]
-  
-  # Security: Enable encryption at rest
-  cluster_encryption_config = {
-    provider_key_arn = module.kms.kms_key_arn
-    resources        = ["secrets"]
+  tags = {
+    Environment = var.environment
   }
-}
-
-# KMS for encryption
-module "kms" {
-  source = "./modules/kms"
-  
-  environment = var.environment
-  key_description = "KMS key for Penetration Tools ${var.environment} environment"
-  
-  # Security: Enable key rotation
-  enable_key_rotation = true
-  
-  # Security: Define key administrators and users
-  key_administrators = var.kms_administrators
-  key_users          = var.kms_users
 }
 
 # RDS Database
 module "rds" {
-  source = "./modules/rds"
+  source  = "terraform-aws-modules/rds/aws"
+  version = "~> 6.0"
   
-  environment = var.environment
-  cluster_name = "penetration-tools-${var.environment}"
+  identifier = "${var.project_name}-db"
   
-  vpc_id     = module.vpc.vpc_id
-  subnet_ids = module.vpc.private_subnet_ids
+  engine               = "postgres"
+  engine_version       = "15.4"
+  instance_class       = "db.t3.micro"
+  allocated_storage    = 20
+  storage_encrypted    = true
   
-  # Security: Use encryption
-  storage_encrypted = true
-  kms_key_id       = module.kms.kms_key_arn
+  db_name  = "penetration_tools"
+  username = var.db_username
+  port     = "5432"
   
-  # Security: Use private subnets only
-  publicly_accessible = false
+  vpc_security_group_ids = [aws_security_group.rds.id]
+  subnet_ids             = module.vpc.private_subnets
   
-  # Security: Enable deletion protection in production
-  deletion_protection = var.environment == "production"
+  create_db_subnet_group = true
   
-  # Security: Enable automated backups
   backup_retention_period = 7
   backup_window          = "03:00-04:00"
   maintenance_window     = "sun:04:00-sun:05:00"
   
-  # Security: Enable performance insights
-  performance_insights_enabled = true
-  performance_insights_retention_period = 7
+  deletion_protection = var.environment == "production"
+  
+  tags = {
+    Environment = var.environment
+  }
 }
 
 # ElastiCache Redis
-module "redis" {
-  source = "./modules/redis"
+resource "aws_elasticache_subnet_group" "redis" {
+  name       = "${var.project_name}-redis-subnet-group"
+  subnet_ids = module.vpc.private_subnets
+}
+
+resource "aws_elasticache_cluster" "redis" {
+  cluster_id           = "${var.project_name}-redis"
+  engine               = "redis"
+  node_type            = "cache.t3.micro"
+  num_cache_nodes      = 1
+  parameter_group_name = "default.redis7"
+  port                 = 6379
+  security_group_ids   = [aws_security_group.redis.id]
+  subnet_group_name    = aws_elasticache_subnet_group.redis.name
+}
+
+# Security Groups
+resource "aws_security_group" "rds" {
+  name_prefix = "${var.project_name}-rds-"
+  vpc_id      = module.vpc.vpc_id
   
-  environment = var.environment
-  cluster_name = "penetration-tools-${var.environment}"
+  ingress {
+    from_port       = 5432
+    to_port         = 5432
+    protocol        = "tcp"
+    security_groups = [module.eks.cluster_security_group_id]
+  }
   
-  vpc_id     = module.vpc.vpc_id
-  subnet_ids = module.vpc.private_subnet_ids
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
   
-  # Security: Use encryption at rest and in transit
-  at_rest_encryption_enabled = true
-  transit_encryption_enabled = true
+  tags = {
+    Name = "${var.project_name}-rds-sg"
+  }
+}
+
+resource "aws_security_group" "redis" {
+  name_prefix = "${var.project_name}-redis-"
+  vpc_id      = module.vpc.vpc_id
   
-  # Security: Use private subnets only
-  security_group_ids = [module.vpc.default_security_group_id]
+  ingress {
+    from_port       = 6379
+    to_port         = 6379
+    protocol        = "tcp"
+    security_groups = [module.eks.cluster_security_group_id]
+  }
+  
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+  
+  tags = {
+    Name = "${var.project_name}-redis-sg"
+  }
 }
 
 # Application Load Balancer
-module "alb" {
-  source = "./modules/alb"
+resource "aws_lb" "main" {
+  name               = "${var.project_name}-alb"
+  internal           = false
+  load_balancer_type = "application"
+  security_groups    = [aws_security_group.alb.id]
+  subnets            = module.vpc.public_subnets
   
-  environment = var.environment
-  name = "penetration-tools-${var.environment}"
+  enable_deletion_protection = var.environment == "production"
   
-  vpc_id     = module.vpc.vpc_id
-  subnet_ids = module.vpc.public_subnet_ids
-  
-  # Security: Use HTTPS only
-  enable_https = true
-  certificate_arn = module.acm.certificate_arn
-  
-  # Security: Enable WAF
-  enable_waf = true
-  waf_rules = [
-    {
-      name = "RateLimit"
-      priority = 1
-      action = "block"
-      rate_limit = 2000
-    },
-    {
-      name = "SQLInjection"
-      priority = 2
-      action = "block"
-    },
-    {
-      name = "XSS"
-      priority = 3
-      action = "block"
-    }
-  ]
+  tags = {
+    Name = "${var.project_name}-alb"
+  }
 }
 
-# ACM Certificate
-module "acm" {
-  source = "./modules/acm"
+resource "aws_lb_listener" "http" {
+  load_balancer_arn = aws_lb.main.arn
+  port              = "80"
+  protocol          = "HTTP"
   
-  domain_name = var.domain_name
-  environment = var.environment
-}
-
-# CloudWatch Logs
-module "cloudwatch" {
-  source = "./modules/cloudwatch"
-  
-  environment = var.environment
-  
-  # Security: Define log retention policies
-  log_groups = {
-    application = {
-      name = "/aws/eks/penetration-tools-${var.environment}/application"
-      retention_in_days = 30
-    }
-    security = {
-      name = "/aws/eks/penetration-tools-${var.environment}/security"
-      retention_in_days = 90
-    }
-    audit = {
-      name = "/aws/eks/penetration-tools-${var.environment}/audit"
-      retention_in_days = 365
+  default_action {
+    type = "redirect"
+    
+    redirect {
+      port        = "443"
+      protocol    = "HTTPS"
+      status_code = "HTTP_301"
     }
   }
 }
 
-# Security Hub
-module "security_hub" {
-  source = "./modules/security_hub"
+resource "aws_lb_listener" "https" {
+  load_balancer_arn = aws_lb.main.arn
+  port              = "443"
+  protocol          = "HTTPS"
+  ssl_policy        = "ELBSecurityPolicy-TLS-1-2-2017-01"
+  certificate_arn   = var.certificate_arn
   
-  environment = var.environment
-  
-  # Security: Enable all security standards
-  enable_cis_aws_foundations_benchmark = true
-  enable_pci_dss = var.environment == "production"
-  enable_aws_foundational_security_best_practices = true
+  default_action {
+    type = "forward"
+    target_group_arn = aws_lb_target_group.main.arn
+  }
 }
 
-# GuardDuty
-module "guardduty" {
-  source = "./modules/guardduty"
+resource "aws_lb_target_group" "main" {
+  name     = "${var.project_name}-tg"
+  port     = 80
+  protocol = "HTTP"
+  vpc_id   = module.vpc.vpc_id
   
-  environment = var.environment
+  health_check {
+    enabled             = true
+    healthy_threshold   = 2
+    interval            = 30
+    matcher             = "200"
+    path                = "/health"
+    port                = "traffic-port"
+    protocol            = "HTTP"
+    timeout             = 5
+    unhealthy_threshold = 2
+  }
+}
+
+resource "aws_security_group" "alb" {
+  name_prefix = "${var.project_name}-alb-"
+  vpc_id      = module.vpc.vpc_id
   
-  # Security: Enable all GuardDuty features
-  enable_finding_publishing = true
-  enable_s3_protection = true
-  enable_kubernetes_protection = true
-  enable_malware_protection = true
+  ingress {
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+  
+  ingress {
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+  
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+  
+  tags = {
+    Name = "${var.project_name}-alb-sg"
+  }
+}
+
+# Route53 DNS
+resource "aws_route53_record" "main" {
+  zone_id = var.route53_zone_id
+  name    = var.domain_name
+  type    = "A"
+  
+  alias {
+    name                   = aws_lb.main.dns_name
+    zone_id                = aws_lb.main.zone_id
+    evaluate_target_health = true
+  }
 }
 
 # Outputs
 output "cluster_endpoint" {
-  description = "EKS cluster endpoint"
+  description = "Endpoint for EKS control plane"
   value       = module.eks.cluster_endpoint
 }
 
-output "cluster_name" {
-  description = "EKS cluster name"
-  value       = module.eks.cluster_name
+output "cluster_security_group_id" {
+  description = "Security group ID attached to the EKS cluster"
+  value       = module.eks.cluster_security_group_id
 }
 
-output "database_endpoint" {
-  description = "RDS cluster endpoint"
-  value       = module.rds.cluster_endpoint
-  sensitive   = true
+output "cluster_iam_role_name" {
+  description = "IAM role name associated with EKS cluster"
+  value       = module.eks.cluster_iam_role_name
+}
+
+output "cluster_certificate_authority_data" {
+  description = "Base64 encoded certificate data required to communicate with the cluster"
+  value       = module.eks.cluster_certificate_authority_data
+}
+
+output "vpc_id" {
+  description = "VPC ID"
+  value       = module.vpc.vpc_id
+}
+
+output "private_subnets" {
+  description = "List of IDs of private subnets"
+  value       = module.vpc.private_subnets
+}
+
+output "public_subnets" {
+  description = "List of IDs of public subnets"
+  value       = module.vpc.public_subnets
+}
+
+output "rds_endpoint" {
+  description = "RDS instance endpoint"
+  value       = module.rds.db_instance_endpoint
 }
 
 output "redis_endpoint" {
-  description = "ElastiCache Redis endpoint"
-  value       = module.redis.endpoint
-  sensitive   = true
+  description = "Redis cluster endpoint"
+  value       = aws_elasticache_cluster.redis.cache_nodes.0.address
 }
 
 output "alb_dns_name" {
-  description = "Application Load Balancer DNS name"
-  value       = module.alb.dns_name
-}
-
-output "kms_key_arn" {
-  description = "KMS key ARN"
-  value       = module.kms.kms_key_arn
-  sensitive   = true
+  description = "DNS name of the load balancer"
+  value       = aws_lb.main.dns_name
 } 

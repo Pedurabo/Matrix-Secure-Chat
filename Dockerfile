@@ -1,5 +1,5 @@
-# Multi-stage build for security and optimization
-FROM python:3.11-slim as base
+# Multi-stage build for Penetration Testing Toolset
+FROM python:3.11-slim as builder
 
 # Set environment variables
 ENV PYTHONUNBUFFERED=1 \
@@ -12,61 +12,101 @@ RUN apt-get update && apt-get install -y \
     gcc \
     g++ \
     libpq-dev \
-    libssl-dev \
-    libffi-dev \
-    curl \
-    nmap \
-    netcat \
     && rm -rf /var/lib/apt/lists/*
 
-# Create non-root user for security
-RUN groupadd -r pentest && useradd -r -g pentest pentest
+# Create virtual environment
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+# Copy requirements and install Python dependencies
+COPY requirements.txt .
+RUN pip install --upgrade pip && \
+    pip install -r requirements.txt
+
+# Production stage
+FROM python:3.11-slim as production
+
+# Set environment variables
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PATH="/opt/venv/bin:$PATH"
+
+# Create non-root user
+RUN groupadd -r appuser && useradd -r -g appuser appuser
+
+# Install runtime dependencies
+RUN apt-get update && apt-get install -y \
+    libpq5 \
+    curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && apt-get clean
+
+# Copy virtual environment from builder
+COPY --from=builder /opt/venv /opt/venv
 
 # Set working directory
 WORKDIR /app
 
-# Copy requirements first for better caching
-COPY pyproject.toml ./
-
-# Install Python dependencies
-RUN pip install --no-cache-dir -e .
-
 # Copy application code
 COPY src/ ./src/
-COPY alembic.ini ./
-COPY migrations/ ./migrations/
+COPY pyproject.toml .
+COPY README.md .
 
 # Create necessary directories
-RUN mkdir -p /app/logs /app/reports /app/data && \
-    chown -R pentest:pentest /app
+RUN mkdir -p /app/logs /app/data /app/reports && \
+    chown -R appuser:appuser /app
 
 # Switch to non-root user
-USER pentest
+USER appuser
+
+# Expose port
+EXPOSE 8000
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=30s --start-period=5s --retries=3 \
     CMD curl -f http://localhost:8000/health || exit 1
 
-# Expose port
-EXPOSE 8000
-
 # Default command
 CMD ["uvicorn", "penetration_tools.main:app", "--host", "0.0.0.0", "--port", "8000"]
 
 # Development stage
-FROM base as development
+FROM python:3.11-slim as development
+
+# Set environment variables
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PATH="/opt/venv/bin:$PATH"
 
 # Install development dependencies
-RUN pip install --no-cache-dir -e ".[dev]"
+RUN apt-get update && apt-get install -y \
+    gcc \
+    g++ \
+    libpq-dev \
+    curl \
+    git \
+    && rm -rf /var/lib/apt/lists/*
 
-# Development command
-CMD ["uvicorn", "penetration_tools.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+# Create virtual environment
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
 
-# Production stage
-FROM base as production
+# Copy requirements and install dependencies
+COPY requirements.txt .
+RUN pip install --upgrade pip && \
+    pip install -r requirements.txt && \
+    pip install pytest pytest-cov pytest-asyncio black flake8 mypy bandit
 
-# Install production dependencies
-RUN pip install --no-cache-dir -e ".[production]"
+# Set working directory
+WORKDIR /app
 
-# Production command with Gunicorn
-CMD ["gunicorn", "penetration_tools.main:app", "--bind", "0.0.0.0:8000", "--workers", "4", "--worker-class", "uvicorn.workers.UvicornWorker"] 
+# Copy application code
+COPY . .
+
+# Create necessary directories
+RUN mkdir -p /app/logs /app/data /app/reports
+
+# Expose port
+EXPOSE 8000
+
+# Default command for development
+CMD ["uvicorn", "penetration_tools.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"] 

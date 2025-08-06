@@ -1,0 +1,12 @@
+{
+  "base_url": "/api/v1",
+  "endpoints": {
+    "/monitoring": "System monitoring and health checks",
+    "/resolution": "Error resolution and automation",
+    "/analytics": "Analytics and reporting",
+    "/prediction": "AI-powered predictions",
+    "/health": "System health status"
+  },
+  "authentication": "Bearer token required",
+  "rate_limits": "1000 requests per hour"
+}

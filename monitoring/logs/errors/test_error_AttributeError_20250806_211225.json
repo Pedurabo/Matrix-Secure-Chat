@@ -1,0 +1,5 @@
+{
+  "type": "AttributeError",
+  "message": "Test attribute error",
+  "severity": "HIGH"
+}

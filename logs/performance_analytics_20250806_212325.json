@@ -1,0 +1,54 @@
+{
+  "performance_impact": {
+    "memory_impact": {
+      "current_usage": 95.2,
+      "error_contribution": 9.5,
+      "recommendation": "optimize_memory"
+    },
+    "cpu_impact": {
+      "current_usage": 40.4,
+      "error_contribution": 6.1,
+      "recommendation": "monitor"
+    },
+    "response_time_impact": {
+      "current_response_time": 2.5,
+      "error_contribution": 0.5,
+      "recommendation": "optimize"
+    },
+    "throughput_impact": {
+      "current_throughput": 100,
+      "error_contribution": 15,
+      "recommendation": "scale"
+    }
+  },
+  "impact_assessment": {
+    "business_impact": {
+      "downtime_minutes": 10,
+      "user_affected": 0,
+      "revenue_impact": 0
+    },
+    "technical_impact": {
+      "system_stability": "moderate",
+      "performance_degradation": "medium",
+      "security_risks": "low"
+    },
+    "operational_impact": {
+      "maintenance_overhead": "medium",
+      "support_tickets": 0,
+      "resolution_time": "fast"
+    }
+  },
+  "cost_analysis": {
+    "direct_costs": {
+      "downtime_cost": 100,
+      "maintenance_cost": 50,
+      "support_cost": 30
+    },
+    "indirect_costs": {
+      "productivity_loss": 40,
+      "reputation_damage": 20,
+      "opportunity_cost": 100
+    },
+    "total_cost": 340
+  }
+}

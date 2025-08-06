@@ -1,0 +1,18 @@
+{
+  "error_frequency_model": {
+    "current_rate": 18,
+    "predicted_next_hour": 20,
+    "confidence": 0.7
+  },
+  "severity_prediction_model": {
+    "critical_probability": 0.1,
+    "high_probability": 0.3,
+    "medium_probability": 0.4,
+    "low_probability": 0.2
+  },
+  "resolution_time_model": {
+    "average_resolution_time": 300,
+    "complex_error_time": 1800,
+    "simple_error_time": 60
+  }
+}

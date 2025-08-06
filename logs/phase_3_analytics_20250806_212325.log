@@ -1,0 +1,22 @@
+2025-08-06 21:23:25,821 - __main__ - INFO - Phase 3 logging initialized: logs/phase_3_analytics_20250806_212325.log
+2025-08-06 21:23:25,822 - __main__ - INFO - Phase 3: Analytics & Visualization initialized
+2025-08-06 21:23:25,822 - __main__ - INFO - Starting Phase 3: Analytics & Visualization
+2025-08-06 21:23:25,822 - __main__ - INFO - Running Task 3.1: Deploy Error Analytics Dashboard
+2025-08-06 21:23:25,823 - __main__ - INFO - Deploying error analytics dashboard...
+2025-08-06 21:23:25,859 - __main__ - INFO - Loaded 3 error data points
+2025-08-06 21:23:25,866 - __main__ - INFO - Analytics data saved: logs/analytics_data_20250806_212325.json
+2025-08-06 21:23:25,872 - __main__ - ERROR - Error deploying analytics dashboard: [Errno 2] No such file or directory: 'reports/analytics_dashboard_20250806_212325.html'
+2025-08-06 21:23:25,916 - __main__ - INFO - Running Task 3.2: Error Pattern Analysis
+2025-08-06 21:23:25,916 - __main__ - INFO - Performing error pattern analysis...
+2025-08-06 21:23:25,958 - __main__ - INFO - Loaded 4 error data points
+2025-08-06 21:23:25,959 - __main__ - INFO - Pattern analysis saved: logs/pattern_analysis_20250806_212325.json
+2025-08-06 21:23:25,962 - __main__ - INFO - Running Task 3.3: Performance Analytics
+2025-08-06 21:23:25,963 - __main__ - INFO - Performing performance analytics...
+2025-08-06 21:23:25,964 - __main__ - INFO - Performance analytics saved: logs/performance_analytics_20250806_212325.json
+2025-08-06 21:23:25,966 - __main__ - INFO - Running Task 3.4: AI-Powered Error Prediction
+2025-08-06 21:23:25,966 - __main__ - INFO - Implementing AI-powered error prediction...
+2025-08-06 21:23:25,968 - __main__ - INFO - AI prediction models saved: logs/ai_prediction_models_20250806_212325.json
+2025-08-06 21:23:25,970 - __main__ - INFO - Running Task 3.5: Intelligent Error Classification
+2025-08-06 21:23:25,970 - __main__ - INFO - Implementing intelligent error classification...
+2025-08-06 21:23:25,971 - __main__ - INFO - Intelligent classification saved: logs/intelligent_classification_20250806_212325.json
+2025-08-06 21:23:25,975 - __main__ - INFO - Phase report generated: logs/phase_3_report_20250806_212325.json

@@ -1,0 +1,35 @@
+{
+  "error_types": {
+    "import_errors": 3,
+    "runtime_errors": 5,
+    "syntax_errors": 2,
+    "system_errors": 8
+  },
+  "temporal_patterns": {
+    "hourly_distribution": {},
+    "daily_patterns": {},
+    "weekly_trends": {}
+  },
+  "correlation_analysis": {
+    "error_type_correlations": {},
+    "module_correlations": {},
+    "severity_correlations": {}
+  },
+  "clustering_analysis": {
+    "clusters": {
+      "import_errors": [],
+      "runtime_errors": [],
+      "syntax_errors": [],
+      "system_errors": []
+    },
+    "statistics": {
+      "total_clusters": 4,
+      "cluster_sizes": [
+        3,
+        5,
+        2,
+        8
+      ]
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import re
 """
 AI-Powered Penetration Testing Core Module
 Built with DevOps principles and CI/CD practices

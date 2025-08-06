@@ -1,0 +1,46 @@
+name: Quick Deploy - Development
+
+on:
+  push:
+    branches: [ develop, feature/* ]
+  workflow_dispatch:
+
+env:
+  NODE_VERSION: '18'
+
+jobs:
+  quick-test-and-deploy:
+    name: Quick Test & Deploy
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        
+    - name: Install dependencies
+      run: npm ci
+      
+    - name: Quick lint check
+      run: npm run lint -- --max-warnings 0
+      
+    - name: Run critical tests
+      run: npm test -- --passWithNoTests
+      
+    - name: Build for testing
+      run: npm run build
+      
+    - name: Deploy to development environment
+      run: |
+        echo "Quick deployment to development environment"
+        # Add your quick deployment logic here
+        
+    - name: Run basic health check
+      run: |
+        echo "Running basic health checks..."
+        # Add basic health check commands 

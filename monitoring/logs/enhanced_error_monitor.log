@@ -1,0 +1,35 @@
+2025-08-06 21:12:01,910 - enhanced_error_monitor - INFO - Enhanced Error Monitor initialized
+2025-08-06 21:12:01,931 - error_monitor - ERROR - Error recorded: ERR_1754503921_0 - UnicodeEncodeError: 'charmap' codec can't encode character '\U0001f6a8' in position 0: character maps to <undefined>
+2025-08-06 21:12:25,205 - enhanced_error_monitor - INFO - Enhanced Error Monitor initialized
+2025-08-06 21:12:25,207 - __main__ - INFO - Team 8 logging initialized: logs/team_8_monitoring_20250806_211225.log
+2025-08-06 21:12:25,208 - __main__ - INFO - Team 8: System Monitoring initialized for Phase 1: Foundation & Infrastructure
+2025-08-06 21:12:25,208 - __main__ - INFO - Starting Team 8: System Monitoring tasks for Phase 1: Foundation & Infrastructure
+2025-08-06 21:12:25,209 - __main__ - INFO - Running 1.1: Deploy Enhanced Error Monitor
+2025-08-06 21:12:25,209 - __main__ - INFO - Starting Task 1.1: Deploy Enhanced Error Monitor
+2025-08-06 21:12:25,209 - __main__ - INFO - Setting up global error monitoring...
+2025-08-06 21:12:25,211 - enhanced_error_monitor - INFO - Enhanced error monitoring started
+2025-08-06 21:12:25,212 - __main__ - INFO - Enhanced error monitor deployed successfully
+2025-08-06 21:12:25,212 - __main__ - INFO - Task 1.1 completed successfully
+2025-08-06 21:12:25,212 - __main__ - INFO - Running 1.2: Establish Error Logging Infrastructure
+2025-08-06 21:12:25,213 - __main__ - INFO - Starting Task 1.2: Establish Error Logging Infrastructure
+2025-08-06 21:12:25,214 - __main__ - INFO - Created directory: logs/errors
+2025-08-06 21:12:25,214 - __main__ - INFO - Created directory: logs/health
+2025-08-06 21:12:25,214 - __main__ - INFO - Created directory: logs/resolutions
+2025-08-06 21:12:25,215 - __main__ - INFO - Created directory: logs/team_8
+2025-08-06 21:12:25,216 - __main__ - INFO - Logging configuration saved: logs/team_8/logging_config.json
+2025-08-06 21:12:25,217 - __main__ - INFO - Test error logged: logs/errors/test_error_ImportError_20250806_211225.json
+2025-08-06 21:12:25,218 - __main__ - INFO - Test error logged: logs/errors/test_error_AttributeError_20250806_211225.json
+2025-08-06 21:12:25,221 - __main__ - INFO - Test error logged: logs/errors/test_error_SyntaxError_20250806_211225.json
+2025-08-06 21:12:25,221 - __main__ - INFO - Error logging infrastructure established successfully
+2025-08-06 21:12:25,221 - __main__ - INFO - Task 1.2 completed successfully
+2025-08-06 21:12:25,221 - __main__ - INFO - Running 1.3: Setup System Health Monitoring
+2025-08-06 21:12:25,221 - __main__ - INFO - Starting Task 1.3: Setup System Health Monitoring
+2025-08-06 21:12:26,240 - system_health - INFO - System health: CPU=40.7%, Memory=95.2%
+2025-08-06 21:12:26,241 - enhanced_error_monitor - WARNING - ALERT: CRITICAL_MEMORY_USAGE - Memory usage: 95.2%
+2025-08-06 21:12:26,242 - __main__ - INFO - System health metrics saved: logs/health/system_health_20250806_211226.json
+2025-08-06 21:12:26,242 - enhanced_error_monitor - INFO - Error report generated: reports/error_report_20250806_211226.json
+2025-08-06 21:12:26,243 - __main__ - INFO - Health dashboard data saved: logs/health/health_dashboard.json
+2025-08-06 21:12:26,244 - __main__ - INFO - Continuous health monitoring started
+2025-08-06 21:12:26,245 - __main__ - INFO - System health monitoring setup completed successfully
+2025-08-06 21:12:26,245 - __main__ - INFO - Task 1.3 completed successfully
+2025-08-06 21:12:26,247 - __main__ - INFO - Task report generated: logs/team_8/task_report_20250806_211226.json

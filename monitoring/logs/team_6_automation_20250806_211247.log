@@ -1,0 +1,57 @@
+2025-08-06 21:12:47,457 - __main__ - INFO - Team 6 logging initialized: logs/team_6_automation_20250806_211247.log
+2025-08-06 21:12:47,457 - error_resolution_engine - INFO - Error Resolution Engine initialized
+2025-08-06 21:12:47,458 - __main__ - INFO - Team 6: Security Automation initialized for Phase 2: Error Resolution Automation
+2025-08-06 21:12:47,458 - __main__ - INFO - Starting Team 6: Security Automation tasks for Phase 2: Error Resolution Automation
+2025-08-06 21:12:47,459 - __main__ - INFO - Running 2.1: Deploy Error Resolution Engine
+2025-08-06 21:12:47,459 - __main__ - INFO - Starting Task 2.1: Deploy Error Resolution Engine
+2025-08-06 21:12:47,460 - __main__ - INFO - Deploying error resolution engine...
+2025-08-06 21:12:47,460 - __main__ - INFO - Testing resolution for ImportError: No module named 'matplotlib'
+2025-08-06 21:12:47,460 - error_resolution_engine - INFO - Attempting to fix ImportError: No module named 'matplotlib'
+2025-08-06 21:12:47,891 - error_resolution_engine - INFO - Successfully installed matplotlib
+2025-08-06 21:12:47,891 - __main__ - INFO - Testing resolution for AttributeError: 'NoneType' object has no attribute 'show'
+2025-08-06 21:12:47,892 - error_resolution_engine - INFO - Attempting to fix AttributeError: 'NoneType' object has no attribute 'show'
+2025-08-06 21:12:47,892 - __main__ - INFO - Testing resolution for NameError: name 'plt' is not defined
+2025-08-06 21:12:47,893 - error_resolution_engine - INFO - Attempting to fix NameError: name 'plt' is not defined
+2025-08-06 21:12:47,893 - error_resolution_engine - ERROR - Error adding plotting imports: expected str, bytes or os.PathLike object, not NoneType
+2025-08-06 21:12:47,894 - __main__ - INFO - Testing resolution for ModuleNotFoundError: No module named 'numpy'
+2025-08-06 21:12:47,894 - error_resolution_engine - INFO - Attempting to fix ModuleNotFoundError: No module named 'numpy'
+2025-08-06 21:12:47,894 - error_resolution_engine - INFO - Successfully installed numpy
+2025-08-06 21:12:47,895 - __main__ - INFO - Testing resolution for SyntaxError: invalid syntax
+2025-08-06 21:12:47,895 - error_resolution_engine - INFO - Attempting to fix SyntaxError: invalid syntax
+2025-08-06 21:12:47,895 - __main__ - INFO - Resolution engine test results: 2/5 successful (40.0%)
+2025-08-06 21:12:47,896 - __main__ - ERROR - Error in Task 2.1: [Errno 2] No such file or directory: 'logs/team_6/resolution_engine_test_20250806_211247.json'
+2025-08-06 21:12:47,896 - __main__ - ERROR - Task 2.1 failed
+2025-08-06 21:12:47,896 - __main__ - INFO - Running 2.2: Deploy Error Resolution Automation
+2025-08-06 21:12:47,896 - __main__ - INFO - Starting Task 2.2: Deploy Error Resolution Automation
+2025-08-06 21:12:47,896 - __main__ - INFO - Setting up global error automation...
+2025-08-06 21:12:47,897 - error_resolution_automation - INFO - Error resolution automation started
+2025-08-06 21:12:47,897 - __main__ - INFO - Error resolution automation deployed successfully
+2025-08-06 21:12:47,898 - __main__ - INFO - Testing continuous error scanning...
+2025-08-06 21:12:47,899 - error_resolution_automation - INFO - Fixed matplotlib backend in .\ai_ml_monitor.py
+2025-08-06 21:12:47,900 - error_resolution_automation - INFO - Fixed matplotlib backend in .\enhanced_error_monitor.py
+2025-08-06 21:12:47,901 - error_resolution_automation - INFO - Fixed matplotlib backend in .\error_analytics_dashboard.py
+2025-08-06 21:12:47,904 - error_resolution_automation - INFO - Scan completed: {'files_processed': 8, 'errors_fixed': 2, 'files_modified': 2}
+2025-08-06 21:12:47,959 - error_resolution_automation - INFO - Scan completed: {'files_processed': 8, 'errors_fixed': 2, 'files_modified': 2}
+2025-08-06 21:12:47,959 - __main__ - INFO - Scan results: {'files_processed': 8, 'errors_fixed': 2, 'files_modified': 2}
+2025-08-06 21:12:47,960 - __main__ - ERROR - Error in Task 2.2: [Errno 2] No such file or directory: 'logs/team_6/automation_scan_20250806_211247.json'
+2025-08-06 21:12:47,960 - __main__ - ERROR - Task 2.2 failed
+2025-08-06 21:12:47,961 - __main__ - INFO - Running 2.3: Resolution Rule Optimization
+2025-08-06 21:12:47,961 - __main__ - INFO - Starting Task 2.3: Resolution Rule Optimization
+2025-08-06 21:12:47,961 - __main__ - INFO - Analyzing error patterns for rule optimization...
+2025-08-06 21:12:48,121 - __main__ - INFO - Error pattern analysis: {'import_errors': 3, 'attribute_errors': 3, 'name_errors': 1, 'syntax_errors': 3, 'type_errors': 0, 'other_errors': 11}
+2025-08-06 21:12:48,122 - __main__ - INFO - Optimized rules: {'import_errors': {'frequency': 3, 'priority': 14.285714285714285, 'optimization_level': 'MEDIUM', 'strategy': 'auto_install_packages', 'fallback': 'fix_import_statements'}, 'attribute_errors': {'frequency': 3, 'priority': 14.285714285714285, 'optimization_level': 'MEDIUM', 'strategy': 'add_null_checks', 'fallback': 'fix_object_initialization'}, 'name_errors': {'frequency': 1, 'priority': 4.761904761904762, 'optimization_level': 'LOW', 'strategy': 'add_missing_imports', 'fallback': 'fix_variable_declarations'}, 'syntax_errors': {'frequency': 3, 'priority': 14.285714285714285, 'optimization_level': 'MEDIUM'}, 'type_errors': {'frequency': 0, 'priority': 0.0, 'optimization_level': 'LOW'}, 'other_errors': {'frequency': 11, 'priority': 52.38095238095239, 'optimization_level': 'HIGH'}}
+2025-08-06 21:12:48,122 - __main__ - INFO - Testing optimized rule for ImportError
+2025-08-06 21:12:48,123 - error_resolution_engine - INFO - Attempting to fix ImportError: No module named 'matplotlib'
+2025-08-06 21:12:48,123 - error_resolution_engine - INFO - Successfully installed matplotlib
+2025-08-06 21:12:48,150 - __main__ - INFO - Testing optimized rule for AttributeError
+2025-08-06 21:12:48,151 - error_resolution_engine - INFO - Attempting to fix AttributeError: 'NoneType' object has no attribute 'show'
+2025-08-06 21:12:48,156 - __main__ - INFO - Testing optimized rule for NameError
+2025-08-06 21:12:48,156 - error_resolution_engine - INFO - Attempting to fix NameError: name 'plt' is not defined
+2025-08-06 21:12:48,156 - error_resolution_engine - ERROR - Error adding plotting imports: expected str, bytes or os.PathLike object, not NoneType
+2025-08-06 21:12:48,161 - __main__ - INFO - Testing optimized rule for SyntaxError
+2025-08-06 21:12:48,161 - error_resolution_engine - INFO - Attempting to fix SyntaxError: invalid syntax
+2025-08-06 21:12:48,166 - __main__ - INFO - Testing optimized rule for TypeError
+2025-08-06 21:12:48,168 - error_resolution_engine - INFO - Attempting to fix TypeError: unsupported operand type(s)
+2025-08-06 21:12:48,174 - __main__ - ERROR - Error in Task 2.3: [Errno 2] No such file or directory: 'logs/team_6/rule_optimization_20250806_211248.json'
+2025-08-06 21:12:48,174 - __main__ - ERROR - Task 2.3 failed
+2025-08-06 21:12:48,175 - __main__ - ERROR - Error generating task report: [Errno 2] No such file or directory: 'logs/team_6/task_report_20250806_211248.json'

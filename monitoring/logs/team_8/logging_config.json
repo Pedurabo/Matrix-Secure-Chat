@@ -1,0 +1,16 @@
+{
+  "error_categories": [
+    "LOW",
+    "MEDIUM",
+    "HIGH",
+    "CRITICAL"
+  ],
+  "log_rotation": {
+    "max_size": "100MB",
+    "backup_count": 5
+  },
+  "persistence": {
+    "format": "json",
+    "compression": true
+  }
+}

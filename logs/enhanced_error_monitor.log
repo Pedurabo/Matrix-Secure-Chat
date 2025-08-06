@@ -1,0 +1,10 @@
+2025-08-06 21:35:32,465 - __main__ - INFO - Enhanced Error Monitor initialized
+2025-08-06 21:35:32,468 - __main__ - INFO - Enhanced error monitoring started
+2025-08-06 21:35:33,494 - system_health - INFO - System health: CPU=49.5%, Memory=93.5%
+2025-08-06 21:35:33,495 - __main__ - WARNING - ALERT: CRITICAL_MEMORY_USAGE - Memory usage: 93.5%
+2025-08-06 21:35:33,497 - __main__ - INFO - Error report generated: reports/error_report_20250806_213533.json
+2025-08-06 21:35:39,513 - system_health - INFO - System health: CPU=46.3%, Memory=93.4%
+2025-08-06 21:35:39,514 - __main__ - WARNING - ALERT: CRITICAL_MEMORY_USAGE - Memory usage: 93.4%
+2025-08-06 21:35:39,515 - __main__ - INFO - Error report generated: reports/error_report_20250806_213539.json
+2025-08-06 21:35:42,532 - error_monitor - ERROR - Error recorded: ERR_1754505342_0 - TypeError: Object of type datetime is not JSON serializable
+2025-08-06 21:35:42,533 - error_resolution - INFO - Auto-resolved error: ERR_1754505342_0

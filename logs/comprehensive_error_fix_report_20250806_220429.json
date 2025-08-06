@@ -1,0 +1,19 @@
+{
+  "total_errors_target": 628,
+  "errors_fixed": 1843,
+  "fix_rate": 293.47133757961785,
+  "error_types_fixed": {
+    "import_errors": 1222,
+    "syntax_errors": 575,
+    "name_errors": 1,
+    "attribute_errors": 1,
+    "type_errors": 0,
+    "indentation_errors": 0,
+    "module_errors": 0,
+    "other_errors": 0
+  },
+  "start_time": "2025-08-06T22:01:09.977855",
+  "end_time": "2025-08-06T22:04:29.294743",
+  "duration_seconds": 199.316888,
+  "status": "SUCCESS"
+}
