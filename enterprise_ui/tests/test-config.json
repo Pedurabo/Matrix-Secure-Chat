@@ -1,0 +1,13 @@
+{
+  "frameworks": [
+    "Cypress",
+    "Jest",
+    "Playwright"
+  ],
+  "coverage_target": "95%",
+  "performance_budget": {
+    "load_time": "< 1.5s",
+    "bundle_size": "< 2MB",
+    "lighthouse_score": "> 95"
+  }
+}

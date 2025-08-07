@@ -1,0 +1,887 @@
+/* 🧠 NEURAL NETWORK AI - COMPREHENSIVE DASHBOARD INTERFACES CSS */
+
+/* Base Dashboard Styles */
+.dashboard-container {
+    padding: 20px;
+    font-family: var(--font-primary);
+    background: var(--matrix-background);
+    color: var(--matrix-primary);
+    min-height: calc(100vh - 200px);
+    overflow-y: auto;
+}
+
+.dashboard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    padding: 20px;
+    background: rgba(0, 255, 0, 0.05);
+    border: 2px solid var(--matrix-primary);
+    border-radius: 10px;
+    box-shadow: var(--matrix-glow);
+}
+
+.dashboard-header h3 {
+    font-size: 1.8rem;
+    font-weight: 900;
+    text-shadow: var(--matrix-glow);
+    margin: 0;
+}
+
+.page-controls {
+    display: flex;
+    gap: 10px;
+}
+
+.page-controls .btn {
+    padding: 10px 15px;
+    border: 1px solid var(--matrix-primary);
+    background: rgba(0, 255, 0, 0.1);
+    color: var(--matrix-primary);
+    border-radius: 5px;
+    cursor: pointer;
+    font-family: var(--font-primary);
+    font-weight: 600;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.page-controls .btn:hover {
+    background: var(--matrix-primary);
+    color: var(--matrix-background);
+    box-shadow: var(--matrix-glow);
+}
+
+/* ⚛️ QUANTUM DASHBOARD STYLES */
+.quantum-dashboard {
+    width: 100%;
+}
+
+.quantum-status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+}
+
+.status-indicator {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+}
+
+.status-indicator.quantum-active {
+    background: #00ffff;
+    box-shadow: 0 0 10px #00ffff;
+}
+
+.quantum-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+    gap: 25px;
+}
+
+.quantum-card {
+    background: rgba(0, 255, 255, 0.03);
+    border: 2px solid #00ffff;
+    border-radius: 15px;
+    padding: 25px;
+    transition: all 0.3s ease;
+    min-height: 300px;
+}
+
+.quantum-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+}
+
+.quantum-card h4 {
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin-bottom: 20px;
+    text-shadow: 0 0 10px #00ffff;
+    color: #00ffff;
+}
+
+/* Quantum Circuit Designer */
+.circuit-canvas-container {
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid #00ffff;
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 15px;
+}
+
+.circuit-controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.btn-quantum {
+    background: rgba(0, 255, 255, 0.1);
+    border: 1px solid #00ffff;
+    color: #00ffff;
+    padding: 8px 15px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.btn-quantum:hover {
+    background: #00ffff;
+    color: var(--matrix-background);
+    box-shadow: 0 0 10px #00ffff;
+}
+
+/* Bloch Sphere */
+.bloch-sphere-container {
+    display: flex;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid #00ffff;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 15px;
+}
+
+.state-info {
+    text-align: center;
+}
+
+.state-vector {
+    font-family: var(--font-secondary);
+    font-size: 1.1rem;
+    margin-bottom: 10px;
+}
+
+.coefficients {
+    display: flex;
+    justify-content: space-around;
+    font-size: 0.9rem;
+    color: rgba(0, 255, 255, 0.8);
+}
+
+/* Quantum Algorithms */
+.algorithm-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.algorithm-item {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 15px;
+    background: rgba(0, 255, 255, 0.05);
+    border: 1px solid rgba(0, 255, 255, 0.3);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.algorithm-item:hover {
+    background: rgba(0, 255, 255, 0.1);
+    border-color: #00ffff;
+    transform: translateX(5px);
+}
+
+.algorithm-icon {
+    font-size: 1.5rem;
+}
+
+.algorithm-info {
+    flex: 1;
+}
+
+.algorithm-info h5 {
+    margin: 0 0 5px 0;
+    font-weight: 700;
+}
+
+.algorithm-info p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: rgba(0, 255, 255, 0.7);
+}
+
+.algorithm-status {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #00ff00;
+}
+
+/* Quantum Metrics */
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+}
+
+.metric {
+    text-align: center;
+    padding: 15px;
+    background: rgba(0, 255, 255, 0.1);
+    border: 1px solid #00ffff;
+    border-radius: 8px;
+}
+
+.metric-label {
+    font-size: 0.9rem;
+    color: rgba(0, 255, 255, 0.8);
+    margin-bottom: 8px;
+}
+
+.metric-value {
+    font-size: 1.5rem;
+    font-weight: 900;
+    color: #00ffff;
+    text-shadow: 0 0 10px #00ffff;
+}
+
+/* Quantum Simulation */
+.simulation-controls {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.simulation-output {
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid #00ffff;
+    border-radius: 8px;
+    padding: 15px;
+    max-height: 200px;
+    overflow-y: auto;
+}
+
+.output-log {
+    font-family: var(--font-secondary);
+    font-size: 0.9rem;
+}
+
+.log-entry {
+    padding: 3px 0;
+    border-bottom: 1px solid rgba(0, 255, 255, 0.1);
+}
+
+/* 🛡️ SECURITY DASHBOARD STYLES */
+.security-dashboard {
+    width: 100%;
+}
+
+.security-status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+}
+
+.status-indicator.security-active {
+    background: #ff0000;
+    box-shadow: 0 0 10px #ff0000;
+}
+
+.security-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+    gap: 25px;
+}
+
+.security-card {
+    background: rgba(255, 0, 0, 0.03);
+    border: 2px solid #ff4444;
+    border-radius: 15px;
+    padding: 25px;
+    transition: all 0.3s ease;
+    min-height: 300px;
+}
+
+.security-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 0 20px rgba(255, 68, 68, 0.3);
+}
+
+.security-card h4 {
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin-bottom: 20px;
+    text-shadow: 0 0 10px #ff4444;
+    color: #ff4444;
+}
+
+/* Penetration Testing */
+.pen-test-controls {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+
+.test-results {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.result-item {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 10px 15px;
+    background: rgba(255, 68, 68, 0.05);
+    border: 1px solid rgba(255, 68, 68, 0.3);
+    border-radius: 5px;
+}
+
+.severity {
+    padding: 4px 8px;
+    border-radius: 3px;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.severity.high {
+    background: #ff0000;
+    color: white;
+}
+
+.severity.medium {
+    background: #ffaa00;
+    color: white;
+}
+
+.severity.low {
+    background: #00ff00;
+    color: black;
+}
+
+/* Threat Intelligence */
+.threat-map-container {
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid #ff4444;
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 15px;
+    display: flex;
+    justify-content: center;
+}
+
+.threat-stats {
+    display: flex;
+    justify-content: space-around;
+}
+
+.stat {
+    text-align: center;
+}
+
+.stat-label {
+    font-size: 0.9rem;
+    color: rgba(255, 68, 68, 0.8);
+    display: block;
+    margin-bottom: 5px;
+}
+
+.stat-value {
+    font-size: 1.5rem;
+    font-weight: 900;
+    color: #ff4444;
+    text-shadow: 0 0 10px #ff4444;
+}
+
+/* Vulnerability Scanner */
+.scan-progress {
+    margin-bottom: 20px;
+}
+
+.progress-bar {
+    width: 100%;
+    height: 8px;
+    background: rgba(255, 68, 68, 0.2);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 10px;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #ff4444, #ff0000);
+    transition: width 0.5s ease;
+    box-shadow: 0 0 10px #ff4444;
+}
+
+.progress-text {
+    font-size: 0.9rem;
+    color: rgba(255, 68, 68, 0.8);
+}
+
+.vulnerability-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.vuln-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 15px;
+    border-radius: 5px;
+}
+
+.vuln-item.critical {
+    background: rgba(255, 0, 0, 0.1);
+    border: 1px solid #ff0000;
+}
+
+.vuln-item.high {
+    background: rgba(255, 170, 0, 0.1);
+    border: 1px solid #ffaa00;
+}
+
+.vuln-severity {
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 3px;
+}
+
+.vuln-score {
+    font-weight: 700;
+    color: #ff4444;
+}
+
+/* Security Monitoring */
+.monitoring-chart {
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid #ff4444;
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 15px;
+    display: flex;
+    justify-content: center;
+}
+
+.security-alerts {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 150px;
+    overflow-y: auto;
+}
+
+.alert-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    border-radius: 5px;
+    font-size: 0.9rem;
+}
+
+.alert-item.success {
+    background: rgba(0, 255, 0, 0.1);
+    border: 1px solid #00ff00;
+}
+
+.alert-item.warning {
+    background: rgba(255, 170, 0, 0.1);
+    border: 1px solid #ffaa00;
+}
+
+.alert-time {
+    font-weight: 700;
+    color: rgba(255, 68, 68, 0.8);
+}
+
+/* 📊 ANALYTICS DASHBOARD STYLES */
+.analytics-dashboard {
+    width: 100%;
+}
+
+.analytics-controls {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+}
+
+.form-control {
+    background: rgba(0, 255, 0, 0.1);
+    border: 1px solid var(--matrix-primary);
+    color: var(--matrix-primary);
+    padding: 8px 12px;
+    border-radius: 5px;
+    font-family: var(--font-primary);
+}
+
+.analytics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+    gap: 25px;
+}
+
+.analytics-card {
+    background: rgba(0, 255, 0, 0.03);
+    border: 2px solid var(--matrix-primary);
+    border-radius: 15px;
+    padding: 25px;
+    transition: all 0.3s ease;
+    min-height: 300px;
+}
+
+.analytics-card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--matrix-glow);
+}
+
+.analytics-card h4 {
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin-bottom: 20px;
+    text-shadow: var(--matrix-glow);
+    color: var(--matrix-primary);
+}
+
+/* AI Insights */
+.insights-list {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.insight-item {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 15px;
+    background: rgba(0, 255, 0, 0.05);
+    border: 1px solid rgba(0, 255, 0, 0.3);
+    border-radius: 8px;
+}
+
+.insight-icon {
+    font-size: 1.5rem;
+}
+
+.insight-text {
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+/* Performance Chart */
+.performance-chart {
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid var(--matrix-primary);
+    border-radius: 8px;
+    padding: 15px;
+    display: flex;
+    justify-content: center;
+}
+
+/* User Analytics */
+.user-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 15px;
+}
+
+.user-metrics .metric {
+    text-align: center;
+    padding: 15px;
+    background: rgba(0, 255, 0, 0.1);
+    border: 1px solid var(--matrix-primary);
+    border-radius: 8px;
+}
+
+/* Predictive Analytics */
+.prediction-chart {
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid var(--matrix-primary);
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 15px;
+    display: flex;
+    justify-content: center;
+}
+
+.predictions {
+    display: flex;
+    justify-content: space-around;
+}
+
+.prediction {
+    text-align: center;
+}
+
+.pred-label {
+    font-size: 0.9rem;
+    color: rgba(0, 255, 0, 0.8);
+    display: block;
+    margin-bottom: 5px;
+}
+
+.pred-value {
+    font-weight: 700;
+    color: var(--matrix-primary);
+}
+
+/* 🤖 AUTOMATION DASHBOARD STYLES */
+.automation-dashboard {
+    width: 100%;
+}
+
+.automation-status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+}
+
+.status-indicator.automation-active {
+    background: #ffaa00;
+    box-shadow: 0 0 10px #ffaa00;
+}
+
+.automation-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+    gap: 25px;
+}
+
+.automation-card {
+    background: rgba(255, 170, 0, 0.03);
+    border: 2px solid #ffaa00;
+    border-radius: 15px;
+    padding: 25px;
+    transition: all 0.3s ease;
+    min-height: 300px;
+}
+
+.automation-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 0 20px rgba(255, 170, 0, 0.3);
+}
+
+.automation-card h4 {
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin-bottom: 20px;
+    text-shadow: 0 0 10px #ffaa00;
+    color: #ffaa00;
+}
+
+/* Workflow Designer */
+.workflow-canvas {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid #ffaa00;
+    border-radius: 8px;
+}
+
+.workflow-node {
+    padding: 10px 15px;
+    background: rgba(255, 170, 0, 0.1);
+    border: 2px solid #ffaa00;
+    border-radius: 8px;
+    font-weight: 600;
+    text-align: center;
+    min-width: 80px;
+    position: relative;
+}
+
+.workflow-node::after {
+    content: '→';
+    position: absolute;
+    right: -20px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #ffaa00;
+    font-size: 1.2rem;
+}
+
+.workflow-node:last-child::after {
+    display: none;
+}
+
+.workflow-controls {
+    display: flex;
+    gap: 10px;
+}
+
+/* Active Automations */
+.automation-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.automation-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 15px;
+    background: rgba(255, 170, 0, 0.05);
+    border: 1px solid rgba(255, 170, 0, 0.3);
+    border-radius: 8px;
+}
+
+.auto-status {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+}
+
+.automation-item.running .auto-status {
+    background: #00ff00;
+    box-shadow: 0 0 10px #00ff00;
+}
+
+.automation-item.scheduled .auto-status {
+    background: #ffaa00;
+    box-shadow: 0 0 10px #ffaa00;
+}
+
+.auto-name {
+    font-weight: 600;
+    flex: 1;
+    margin-left: 15px;
+}
+
+.auto-next {
+    font-size: 0.9rem;
+    color: rgba(255, 170, 0, 0.8);
+}
+
+/* ML Automation */
+.ml-pipeline {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.pipeline-stage {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 15px;
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+.pipeline-stage.completed {
+    background: rgba(0, 255, 0, 0.1);
+    border: 1px solid #00ff00;
+}
+
+.pipeline-stage.running {
+    background: rgba(255, 170, 0, 0.1);
+    border: 1px solid #ffaa00;
+    animation: pulse 2s infinite;
+}
+
+.pipeline-stage.pending {
+    background: rgba(128, 128, 128, 0.1);
+    border: 1px solid #808080;
+}
+
+.stage-name {
+    flex: 1;
+}
+
+.stage-status {
+    font-size: 1.2rem;
+}
+
+/* Responsive Design */
+@media (max-width: 1200px) {
+    .quantum-grid,
+    .security-grid,
+    .analytics-grid,
+    .automation-grid {
+        grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .dashboard-header {
+        flex-direction: column;
+        gap: 15px;
+        text-align: center;
+    }
+    
+    .page-controls {
+        justify-content: center;
+    }
+    
+    .quantum-grid,
+    .security-grid,
+    .analytics-grid,
+    .automation-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .workflow-canvas {
+        flex-direction: column;
+        gap: 10px;
+    }
+    
+    .workflow-node::after {
+        content: '↓';
+        right: 50%;
+        bottom: -15px;
+        top: auto;
+        transform: translateX(50%);
+    }
+    
+    .metrics-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Animations */
+@keyframes pulse {
+    0%, 100% { 
+        opacity: 1; 
+        transform: scale(1); 
+    }
+    50% { 
+        opacity: 0.7; 
+        transform: scale(1.05); 
+    }
+}
+
+@keyframes slideInUp {
+    from { 
+        transform: translateY(50px); 
+        opacity: 0; 
+    }
+    to { 
+        transform: translateY(0); 
+        opacity: 1; 
+    }
+}
+
+.quantum-card,
+.security-card,
+.analytics-card,
+.automation-card {
+    animation: slideInUp 0.6s ease forwards;
+}
+
+.quantum-card:nth-child(1) { animation-delay: 0.1s; }
+.quantum-card:nth-child(2) { animation-delay: 0.2s; }
+.quantum-card:nth-child(3) { animation-delay: 0.3s; }
+.quantum-card:nth-child(4) { animation-delay: 0.4s; }
+.quantum-card:nth-child(5) { animation-delay: 0.5s; } 

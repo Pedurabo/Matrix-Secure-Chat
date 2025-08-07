@@ -1,0 +1,736 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: delivery-silo
+  labels:
+    silo: delivery
+    purpose: model-serving
+    security-level: high
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fastapi-config
+  namespace: delivery-silo
+data:
+  app_config.yaml: |
+    server:
+      host: "0.0.0.0"
+      port: 8000
+      workers: 4
+      worker_class: "uvicorn.workers.UvicornWorker"
+      worker_connections: 1000
+      max_requests: 1000
+      max_requests_jitter: 100
+      preload_app: true
+      keepalive: 5
+      
+    model:
+      model_name: "secure-chat-ai"
+      model_path: "/models/current"
+      tokenizer_path: "/models/tokenizer"
+      device: "cuda"
+      max_length: 1024
+      temperature: 0.7
+      top_k: 50
+      top_p: 0.95
+      repetition_penalty: 1.1
+      batch_size: 8
+      max_batch_wait_time: 0.1
+      
+    cache:
+      redis_url: "redis://redis-cluster:6379"
+      cache_ttl: 3600
+      max_cache_size: 1000
+      
+    database:
+      postgresql_url: "postgresql://user:password@postgres-cluster:5432/chatdb"
+      pool_size: 20
+      max_overflow: 30
+      pool_timeout: 30
+      pool_recycle: 3600
+      
+    security:
+      cors_origins: ["*"]
+      max_content_length: 1048576  # 1MB
+      rate_limit: "100/minute"
+      enable_auth: true
+      jwt_secret_key: "${JWT_SECRET_KEY}"
+      jwt_algorithm: "HS256"
+      jwt_expiry: 3600
+      
+    monitoring:
+      enable_metrics: true
+      metrics_port: 9090
+      health_check_path: "/health"
+      readiness_check_path: "/ready"
+      log_level: "INFO"
+      enable_tracing: true
+      jaeger_endpoint: "http://jaeger-collector:14268/api/traces"
+      
+    triton:
+      url: "triton-inference-server:8000"
+      model_name: "transformer_model"
+      model_version: "1"
+      max_batch_size: 32
+      timeout: 30.0
+      
+    vector_db:
+      pinecone_api_key: "${PINECONE_API_KEY}"
+      pinecone_environment: "us-west1-gcp"
+      index_name: "chat-embeddings"
+      faiss_index_path: "/vector_db/faiss_index"
+      
+    huggingface:
+      hub_token: "${HUGGINGFACE_HUB_TOKEN}"
+      model_repo: "microsoft/DialoGPT-medium"
+      cache_dir: "/models/cache"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: serving-secrets
+  namespace: delivery-silo
+type: Opaque
+data:
+  jwt-secret-key: ""  # Base64 encoded JWT secret
+  database-password: ""  # Base64 encoded DB password
+  redis-password: ""  # Base64 encoded Redis password
+  pinecone-api-key: ""  # Base64 encoded Pinecone API key
+  huggingface-token: ""  # Base64 encoded HuggingFace token
+  aws-access-key: ""  # Base64 encoded AWS access key
+  aws-secret-key: ""  # Base64 encoded AWS secret key
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: model-storage-pvc
+  namespace: delivery-silo
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 100Gi
+  storageClassName: fast-ssd
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: vector-db-pvc
+  namespace: delivery-silo
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 50Gi
+  storageClassName: fast-ssd
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fastapi-serving
+  namespace: delivery-silo
+  labels:
+    app: fastapi-serving
+    component: model-serving
+    silo: delivery
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 2
+  selector:
+    matchLabels:
+      app: fastapi-serving
+      silo: delivery
+  template:
+    metadata:
+      labels:
+        app: fastapi-serving
+        component: model-serving
+        silo: delivery
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+      - name: fastapi-server
+        image: your-registry.com/secure-chat-ai/fastapi-serving:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8000
+          name: http
+          protocol: TCP
+        - containerPort: 9090
+          name: metrics
+          protocol: TCP
+        resources:
+          requests:
+            nvidia.com/gpu: 1
+            cpu: "2"
+            memory: "8Gi"
+          limits:
+            nvidia.com/gpu: 1
+            cpu: "4"
+            memory: "16Gi"
+        env:
+        - name: NVIDIA_VISIBLE_DEVICES
+          value: "all"
+        - name: CUDA_VISIBLE_DEVICES
+          value: "0"
+        - name: JWT_SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: serving-secrets
+              key: jwt-secret-key
+        - name: DATABASE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: serving-secrets
+              key: database-password
+        - name: REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: serving-secrets
+              key: redis-password
+        - name: PINECONE_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: serving-secrets
+              key: pinecone-api-key
+        - name: HUGGINGFACE_HUB_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: serving-secrets
+              key: huggingface-token
+        - name: AWS_ACCESS_KEY_ID
+          valueFrom:
+            secretKeyRef:
+              name: serving-secrets
+              key: aws-access-key
+        - name: AWS_SECRET_ACCESS_KEY
+          valueFrom:
+            secretKeyRef:
+              name: serving-secrets
+              key: aws-secret-key
+        - name: CONFIG_FILE
+          value: "/config/app_config.yaml"
+        - name: MODEL_PATH
+          value: "/models/current"
+        - name: VECTOR_DB_PATH
+          value: "/vector_db"
+        volumeMounts:
+        - name: config-volume
+          mountPath: /config
+        - name: model-storage
+          mountPath: /models
+        - name: vector-db-storage
+          mountPath: /vector_db
+        - name: tmp-storage
+          mountPath: /tmp
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 60
+          periodSeconds: 30
+          timeoutSeconds: 10
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        startupProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 30
+      volumes:
+      - name: config-volume
+        configMap:
+          name: fastapi-config
+      - name: model-storage
+        persistentVolumeClaim:
+          claimName: model-storage-pvc
+      - name: vector-db-storage
+        persistentVolumeClaim:
+          claimName: vector-db-pvc
+      - name: tmp-storage
+        emptyDir:
+          sizeLimit: 10Gi
+      nodeSelector:
+        node-type: gpu
+        silo: delivery
+      tolerations:
+      - key: "nvidia.com/gpu"
+        operator: "Exists"
+        effect: "NoSchedule"
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: accelerator
+                operator: In
+                values: ["nvidia-tesla-v100", "nvidia-a100", "nvidia-rtx-3080"]
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchExpressions:
+                - key: app
+                  operator: In
+                  values: ["fastapi-serving"]
+              topologyKey: kubernetes.io/hostname
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fastapi-service
+  namespace: delivery-silo
+  labels:
+    app: fastapi-serving
+    silo: delivery
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "9090"
+    prometheus.io/path: "/metrics"
+spec:
+  selector:
+    app: fastapi-serving
+    silo: delivery
+  ports:
+  - name: http
+    port: 80
+    targetPort: 8000
+    protocol: TCP
+  - name: metrics
+    port: 9090
+    targetPort: 9090
+    protocol: TCP
+  type: ClusterIP
+  sessionAffinity: None
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: fastapi-hpa
+  namespace: delivery-silo
+  labels:
+    app: fastapi-serving
+    silo: delivery
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: fastapi-serving
+  minReplicas: 3
+  maxReplicas: 20
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: 80
+  - type: Pods
+    pods:
+      metric:
+        name: requests_per_second
+      target:
+        type: AverageValue
+        averageValue: "100"
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+      - type: Percent
+        value: 10
+        periodSeconds: 60
+    scaleUp:
+      stabilizationWindowSeconds: 30
+      policies:
+      - type: Percent
+        value: 50
+        periodSeconds: 15
+      - type: Pods
+        value: 2
+        periodSeconds: 60
+      selectPolicy: Max
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: triton-inference-server
+  namespace: delivery-silo
+  labels:
+    app: triton-inference
+    component: model-serving
+    silo: delivery
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: triton-inference
+      silo: delivery
+  template:
+    metadata:
+      labels:
+        app: triton-inference
+        component: model-serving
+        silo: delivery
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8002"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+      - name: triton-server
+        image: your-registry.com/secure-chat-ai/triton-inference:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8000
+          name: http
+          protocol: TCP
+        - containerPort: 8001
+          name: grpc
+          protocol: TCP
+        - containerPort: 8002
+          name: metrics
+          protocol: TCP
+        resources:
+          requests:
+            nvidia.com/gpu: 1
+            cpu: "2"
+            memory: "8Gi"
+          limits:
+            nvidia.com/gpu: 1
+            cpu: "4"
+            memory: "16Gi"
+        env:
+        - name: NVIDIA_VISIBLE_DEVICES
+          value: "all"
+        - name: CUDA_VISIBLE_DEVICES
+          value: "0"
+        command:
+        - tritonserver
+        - --model-repository=/models
+        - --strict-model-config=false
+        - --strict-readiness=false
+        - --allow-http=true
+        - --allow-grpc=true
+        - --allow-metrics=true
+        - --allow-gpu-metrics=true
+        - --log-verbose=1
+        - --model-control-mode=explicit
+        - --load-model=transformer_model
+        volumeMounts:
+        - name: model-repository
+          mountPath: /models
+        - name: tmp-storage
+          mountPath: /tmp
+        livenessProbe:
+          httpGet:
+            path: /v2/health/live
+            port: 8000
+          initialDelaySeconds: 60
+          periodSeconds: 30
+          timeoutSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /v2/health/ready
+            port: 8000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+      volumes:
+      - name: model-repository
+        persistentVolumeClaim:
+          claimName: model-storage-pvc
+      - name: tmp-storage
+        emptyDir:
+          sizeLimit: 5Gi
+      nodeSelector:
+        node-type: gpu
+        silo: delivery
+      tolerations:
+      - key: "nvidia.com/gpu"
+        operator: "Exists"
+        effect: "NoSchedule"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: triton-inference-service
+  namespace: delivery-silo
+  labels:
+    app: triton-inference
+    silo: delivery
+spec:
+  selector:
+    app: triton-inference
+    silo: delivery
+  ports:
+  - name: http
+    port: 8000
+    targetPort: 8000
+    protocol: TCP
+  - name: grpc
+    port: 8001
+    targetPort: 8001
+    protocol: TCP
+  - name: metrics
+    port: 8002
+    targetPort: 8002
+    protocol: TCP
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis-cluster
+  namespace: delivery-silo
+  labels:
+    app: redis
+    component: cache
+    silo: delivery
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: redis
+      silo: delivery
+  template:
+    metadata:
+      labels:
+        app: redis
+        component: cache
+        silo: delivery
+    spec:
+      containers:
+      - name: redis
+        image: redis:7-alpine
+        ports:
+        - containerPort: 6379
+          name: redis
+        resources:
+          requests:
+            cpu: "0.5"
+            memory: "1Gi"
+          limits:
+            cpu: "1"
+            memory: "2Gi"
+        env:
+        - name: REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: serving-secrets
+              key: redis-password
+        command:
+        - redis-server
+        - --requirepass
+        - "$(REDIS_PASSWORD)"
+        - --maxmemory
+        - "1536mb"
+        - --maxmemory-policy
+        - "allkeys-lru"
+        - --save
+        - "900 1"
+        - --save
+        - "300 10"
+        - --save
+        - "60 10000"
+        volumeMounts:
+        - name: redis-data
+          mountPath: /data
+        livenessProbe:
+          exec:
+            command:
+            - redis-cli
+            - --no-auth-warning
+            - -a
+            - "$(REDIS_PASSWORD)"
+            - ping
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          exec:
+            command:
+            - redis-cli
+            - --no-auth-warning
+            - -a
+            - "$(REDIS_PASSWORD)"
+            - ping
+          initialDelaySeconds: 5
+          periodSeconds: 5
+      volumes:
+      - name: redis-data
+        emptyDir: {}
+      nodeSelector:
+        silo: delivery
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-cluster
+  namespace: delivery-silo
+  labels:
+    app: redis
+    silo: delivery
+spec:
+  selector:
+    app: redis
+    silo: delivery
+  ports:
+  - name: redis
+    port: 6379
+    targetPort: 6379
+    protocol: TCP
+  type: ClusterIP
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: fastapi-ingress
+  namespace: delivery-silo
+  labels:
+    app: fastapi-serving
+    silo: delivery
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/rate-limit: "100"
+    nginx.ingress.kubernetes.io/rate-limit-window: "1m"
+    nginx.ingress.kubernetes.io/proxy-body-size: "1m"
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "30"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "30"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "30"
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+spec:
+  ingressClassName: nginx
+  tls:
+  - hosts:
+    - api.secure-chat-ai.com
+    secretName: fastapi-tls
+  rules:
+  - host: api.secure-chat-ai.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: fastapi-service
+            port:
+              number: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: delivery-silo-network-policy
+  namespace: delivery-silo
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: delivery-silo
+    - namespaceSelector:
+        matchLabels:
+          name: security-silo
+    - namespaceSelector:
+        matchLabels:
+          name: ingress-nginx
+  - from: []
+    ports:
+    - protocol: TCP
+      port: 80
+    - protocol: TCP
+      port: 8000
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          name: delivery-silo
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          name: security-silo
+  - to: []
+    ports:
+    - protocol: TCP
+      port: 443  # HTTPS
+    - protocol: TCP
+      port: 53   # DNS
+    - protocol: UDP
+      port: 53   # DNS
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: delivery-silo-quota
+  namespace: delivery-silo
+spec:
+  hard:
+    requests.cpu: "50"
+    requests.memory: "300Gi"
+    requests.nvidia.com/gpu: "10"
+    limits.cpu: "100"
+    limits.memory: "600Gi"
+    limits.nvidia.com/gpu: "10"
+    persistentvolumeclaims: "15"
+    pods: "50"
+    services: "20"
+    ingresses.networking.k8s.io: "5"
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: delivery-silo-limits
+  namespace: delivery-silo
+spec:
+  limits:
+  - default:
+      cpu: "1"
+      memory: "2Gi"
+    defaultRequest:
+      cpu: "0.5"
+      memory: "1Gi"
+    type: Container
+  - max:
+      cpu: "8"
+      memory: "32Gi"
+      nvidia.com/gpu: "2"
+    min:
+      cpu: "0.1"
+      memory: "128Mi"
+    type: Container 

@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate Matrix Chat AI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'VT323', monospace;
+            background: #000;
+            color: #0F0;
+            overflow: hidden;
+            height: 100vh;
+            position: relative;
+        }
+
+        /* Matrix Rain Background */
+        #matrix-rain {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .rain-drop {
+            position: absolute;
+            color: #0F0;
+            font-family: 'VT323', monospace;
+            font-size: 14px;
+            text-shadow: 0 0 5px #0F0;
+            animation: fall linear infinite;
+            opacity: 0.8;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(100vh);
+            }
+        }
+
+        /* Main Container */
+        .matrix-container {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(2px);
+        }
+
+        /* Header */
+        .matrix-header {
+            background: linear-gradient(90deg, #0A0, #0F0, #0A0);
+            padding: 15px;
+            text-align: center;
+            border-bottom: 2px solid #0F0;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .matrix-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 0, 0.3), transparent);
+            animation: scan 3s linear infinite;
+        }
+
+        @keyframes scan {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        .header-title {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 1.5em;
+            color: #000;
+            text-shadow: 0 0 10px #0F0;
+            position: relative;
+            z-index: 1;
+        }
+
+        .connection-status {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.8em;
+            font-family: 'Press Start 2P', cursive;
+            background: #F00;
+            color: #FFF;
+            transition: all 0.3s ease;
+        }
+
+        .connection-status.connected {
+            background: #0A0;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        /* Chat Area */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            gap: 15px;
+            overflow: hidden;
+        }
+
+        /* Messages Container */
+        .messages-container {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid #0F0;
+            border-radius: 10px;
+            padding: 15px;
+            overflow-y: auto;
+            position: relative;
+            backdrop-filter: blur(5px);
+        }
+
+        .messages-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                linear-gradient(90deg, transparent 98%, rgba(0, 255, 0, 0.1) 100%),
+                linear-gradient(0deg, transparent 98%, rgba(0, 255, 0, 0.1) 100%);
+            background-size: 20px 20px;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 8px;
+            max-width: 80%;
+            word-wrap: break-word;
+            position: relative;
+            animation: messageSlide 0.3s ease-out;
+        }
+
+        @keyframes messageSlide {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            background: rgba(0, 0, 255, 0.2);
+            border: 1px solid #00F;
+            margin-left: auto;
+            color: #FFF;
+        }
+
+        .message.assistant {
+            background: rgba(0, 255, 0, 0.1);
+            border: 1px solid #0F0;
+            margin-right: auto;
+        }
+
+        .message.system {
+            background: rgba(255, 255, 0, 0.1);
+            border: 1px solid #FF0;
+            color: #FF0;
+            text-align: center;
+            max-width: 100%;
+        }
+
+        .message.error {
+            background: rgba(255, 0, 0, 0.1);
+            border: 1px solid #F00;
+            color: #F00;
+            text-align: center;
+            max-width: 100%;
+        }
+
+        .message-header {
+            font-size: 0.8em;
+            margin-bottom: 5px;
+            opacity: 0.8;
+        }
+
+        .message-content {
+            line-height: 1.4;
+        }
+
+        /* Input Area */
+        .input-area {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px;
+            border: 1px solid #0F0;
+            border-radius: 10px;
+            backdrop-filter: blur(5px);
+        }
+
+        .message-input {
+            flex: 1;
+            background: #000;
+            border: 1px solid #0F0;
+            color: #0F0;
+            padding: 12px;
+            border-radius: 5px;
+            font-family: 'VT323', monospace;
+            font-size: 1.1em;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .message-input:focus {
+            border-color: #0F0;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.5);
+            transform: scale(1.02);
+        }
+
+        .send-button {
+            background: linear-gradient(45deg, #0A0, #0F0);
+            color: #000;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 5px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.9em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .send-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 255, 0, 0.4);
+        }
+
+        .send-button:active {
+            transform: translateY(0);
+        }
+
+        .send-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .send-button:hover::before {
+            left: 100%;
+        }
+
+        .send-button:disabled {
+            background: #333;
+            color: #666;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Reconnect Button */
+        .reconnect-button {
+            background: linear-gradient(45deg, #A00, #F00);
+            color: #FFF;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.7em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-left: 10px;
+        }
+
+        .reconnect-button:hover {
+            background: linear-gradient(45deg, #F00, #A00);
+            transform: scale(1.05);
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .role-selector {
+            background: #000;
+            border: 1px solid #0F0;
+            color: #0F0;
+            padding: 8px;
+            border-radius: 5px;
+            font-family: 'VT323', monospace;
+            cursor: pointer;
+        }
+
+        .role-selector:focus {
+            outline: none;
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+        }
+
+        /* Metrics */
+        .metrics {
+            display: flex;
+            gap: 20px;
+            font-size: 0.9em;
+            opacity: 0.8;
+        }
+
+        .metric {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .metric-value {
+            color: #0F0;
+            font-weight: bold;
+        }
+
+        /* Typing Indicator */
+        .typing-indicator {
+            display: none;
+            align-items: center;
+            gap: 5px;
+            color: #0F0;
+            font-style: italic;
+            margin-top: 10px;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 3px;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: #0F0;
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-10px); }
+        }
+
+        /* Scrollbar Styling */
+        .messages-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .messages-container::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 4px;
+        }
+
+        .messages-container::-webkit-scrollbar-thumb {
+            background: #0F0;
+            border-radius: 4px;
+        }
+
+        .messages-container::-webkit-scrollbar-thumb:hover {
+            background: #0A0;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .header-title {
+                font-size: 1.2em;
+            }
+            
+            .input-area {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .send-button {
+                width: 100%;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Matrix Rain Background -->
+    <div id="matrix-rain"></div>
+
+    <!-- Main Container -->
+    <div class="matrix-container">
+        <!-- Header -->
+        <div class="matrix-header">
+            <div class="header-title">MATRIX SECURE CHAT AI</div>
+            <div class="connection-status" id="connectionStatus">Disconnected</div>
+        </div>
+
+        <!-- Chat Area -->
+        <div class="chat-area">
+            <!-- Controls -->
+            <div class="controls">
+                <select class="role-selector" id="roleSelector">
+                    <option value="user">User</option>
+                    <option value="admin">Admin</option>
+                    <option value="operator">Operator</option>
+                </select>
+                <button class="reconnect-button" id="reconnectButton">Reconnect</button>
+                <div class="metrics">
+                    <div class="metric">
+                        <span>Messages:</span>
+                        <span class="metric-value" id="messageCount">0</span>
+                    </div>
+                    <div class="metric">
+                        <span>Status:</span>
+                        <span class="metric-value" id="statusValue">Offline</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Messages Container -->
+            <div class="messages-container" id="messagesContainer">
+                <div class="message system">
+                    <div class="message-content">
+                        Welcome to the Matrix Secure Chat AI. Connecting to the system...
+                    </div>
+                </div>
+            </div>
+
+            <!-- Typing Indicator -->
+            <div class="typing-indicator" id="typingIndicator">
+                <span>Matrix AI is typing</span>
+                <div class="typing-dots">
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="input-area">
+                <input type="text" class="message-input" id="messageInput" placeholder="Type your message..." disabled>
+                <button class="send-button" id="sendButton" disabled>SEND</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class UltimateMatrixChat {
+            constructor() {
+                this.ws = null;
+                this.isConnected = false;
+                this.reconnectAttempts = 0;
+                this.maxReconnectAttempts = 5;
+                this.reconnectInterval = 3000;
+                this.messageCount = 0;
+                this.sessionId = null;
+                
+                this.elements = {
+                    messagesContainer: document.getElementById('messagesContainer'),
+                    messageInput: document.getElementById('messageInput'),
+                    sendButton: document.getElementById('sendButton'),
+                    connectionStatus: document.getElementById('connectionStatus'),
+                    reconnectButton: document.getElementById('reconnectButton'),
+                    roleSelector: document.getElementById('roleSelector'),
+                    messageCount: document.getElementById('messageCount'),
+                    statusValue: document.getElementById('statusValue'),
+                    typingIndicator: document.getElementById('typingIndicator')
+                };
+
+                this.initMatrixRain();
+                this.setupEventListeners();
+                this.connectWebSocket();
+            }
+
+            initMatrixRain() {
+                const matrixRain = document.getElementById('matrix-rain');
+                const characters = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン0123456789';
+                const rainDrops = 80;
+
+                for (let i = 0; i < rainDrops; i++) {
+                    const drop = document.createElement('div');
+                    drop.className = 'rain-drop';
+                    drop.style.left = Math.random() * 100 + '%';
+                    drop.style.animationDuration = (Math.random() * 3 + 2) + 's';
+                    drop.style.animationDelay = Math.random() * 2 + 's';
+                    
+                    // Set initial character
+                    drop.textContent = characters[Math.floor(Math.random() * characters.length)];
+                    
+                    // Change character periodically
+                    setInterval(() => {
+                        drop.textContent = characters[Math.floor(Math.random() * characters.length)];
+                    }, 100 + Math.random() * 200);
+                    
+                    matrixRain.appendChild(drop);
+                }
+            }
+
+            setupEventListeners() {
+                // Send button click
+                this.elements.sendButton.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    this.sendMessage();
+                });
+
+                // Enter key in input
+                this.elements.messageInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        this.sendMessage();
+                    }
+                });
+
+                // Reconnect button
+                this.elements.reconnectButton.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    this.reconnect();
+                });
+
+                // Role selector change
+                this.elements.roleSelector.addEventListener('change', (e) => {
+                    this.switchRole(e.target.value);
+                });
+
+                // Input focus effects
+                this.elements.messageInput.addEventListener('focus', () => {
+                    this.elements.messageInput.style.transform = 'scale(1.02)';
+                });
+
+                this.elements.messageInput.addEventListener('blur', () => {
+                    this.elements.messageInput.style.transform = 'scale(1)';
+                });
+            }
+
+            connectWebSocket() {
+                try {
+                    this.ws = new WebSocket('ws://localhost:8080');
+                    
+                    this.ws.onopen = () => {
+                        this.onConnected();
+                    };
+                    
+                    this.ws.onmessage = (event) => {
+                        this.onMessage(event);
+                    };
+                    
+                    this.ws.onclose = () => {
+                        this.onDisconnected();
+                    };
+                    
+                    this.ws.onerror = (error) => {
+                        this.onError(error);
+                    };
+                } catch (error) {
+                    console.error('WebSocket connection error:', error);
+                    this.addMessage('error', 'Failed to establish WebSocket connection');
+                }
+            }
+
+            onConnected() {
+                this.isConnected = true;
+                this.reconnectAttempts = 0;
+                this.elements.connectionStatus.textContent = 'Connected';
+                this.elements.connectionStatus.classList.add('connected');
+                this.elements.sendButton.disabled = false;
+                this.elements.messageInput.disabled = false;
+                this.elements.statusValue.textContent = 'Online';
+                
+                this.addMessage('system', 'Connected to Matrix Secure Chat Server');
+                console.log('✅ Connected to Matrix WebSocket server');
+            }
+
+            onMessage(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    this.handleMessage(data);
+                } catch (error) {
+                    console.error('Error parsing message:', error);
+                    this.addMessage('error', 'Failed to parse server message');
+                }
+            }
+
+            handleMessage(data) {
+                switch (data.type) {
+                    case 'system':
+                        if (data.subtype === 'welcome') {
+                            this.sessionId = data.session_id;
+                        }
+                        this.addMessage('system', data.message);
+                        break;
+                        
+                    case 'ai_response':
+                        this.hideTypingIndicator();
+                        this.addMessage('assistant', data.content);
+                        break;
+                        
+                    case 'error':
+                        this.addMessage('error', data.message);
+                        break;
+                        
+                    default:
+                        console.log('Unknown message type:', data.type);
+                        this.addMessage('system', `Unknown message: ${JSON.stringify(data)}`);
+                }
+            }
+
+            sendMessage() {
+                const message = this.elements.messageInput.value.trim();
+                if (!message || !this.isConnected) return;
+
+                // Handle special commands
+                if (message.startsWith('/')) {
+                    this.handleCommand(message);
+                    this.elements.messageInput.value = '';
+                    return;
+                }
+
+                const messageData = {
+                    type: 'chat',
+                    message: message,
+                    user_id: this.sessionId ? this.sessionId.substring(0, 8) : 'anonymous',
+                    timestamp: new Date().toISOString()
+                };
+
+                try {
+                    this.ws.send(JSON.stringify(messageData));
+                    this.addMessage('user', message);
+                    this.elements.messageInput.value = '';
+                    this.showTypingIndicator();
+                } catch (error) {
+                    console.error('Error sending message:', error);
+                    this.addMessage('error', 'Failed to send message');
+                }
+            }
+
+            handleCommand(command) {
+                const cmd = command.toLowerCase();
+                let commandData;
+
+                switch (cmd) {
+                    case '/clear':
+                        this.clearMessages();
+                        break;
+                    case '/status':
+                        commandData = { type: 'system_command', command: 'status' };
+                        break;
+                    case '/help':
+                        this.addMessage('system', 'Available commands: /clear, /status, /help');
+                        return;
+                    default:
+                        this.addMessage('error', `Unknown command: ${command}`);
+                        return;
+                }
+
+                if (commandData) {
+                    try {
+                        this.ws.send(JSON.stringify(commandData));
+                    } catch (error) {
+                        console.error('Error sending command:', error);
+                        this.addMessage('error', 'Failed to send command');
+                    }
+                }
+            }
+
+            switchRole(newRole) {
+                this.addMessage('system', `Role switched to: ${newRole}`);
+                // You can implement role-specific functionality here
+            }
+
+            onDisconnected() {
+                this.isConnected = false;
+                this.elements.connectionStatus.textContent = 'Disconnected';
+                this.elements.connectionStatus.classList.remove('connected');
+                this.elements.sendButton.disabled = true;
+                this.elements.messageInput.disabled = true;
+                this.elements.statusValue.textContent = 'Offline';
+                
+                this.addMessage('system', 'Disconnected from server');
+                console.log('❌ Disconnected from Matrix WebSocket server');
+                
+                // Auto-reconnect if not manually disconnected
+                if (this.reconnectAttempts < this.maxReconnectAttempts) {
+                    setTimeout(() => this.reconnect(), this.reconnectInterval);
+                }
+            }
+
+            onError(error) {
+                console.error('WebSocket error:', error);
+                this.addMessage('error', 'WebSocket connection error');
+            }
+
+            reconnect() {
+                if (this.reconnectAttempts >= this.maxReconnectAttempts) {
+                    this.addMessage('error', 'Max reconnection attempts reached. Please refresh the page.');
+                    return;
+                }
+
+                this.reconnectAttempts++;
+                this.addMessage('system', `Attempting to reconnect... (${this.reconnectAttempts}/${this.maxReconnectAttempts})`);
+                
+                if (this.ws) {
+                    this.ws.close();
+                }
+                
+                setTimeout(() => {
+                    this.connectWebSocket();
+                }, 1000);
+            }
+
+            addMessage(type, content) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${type}`;
+                
+                const header = document.createElement('div');
+                header.className = 'message-header';
+                
+                const contentDiv = document.createElement('div');
+                contentDiv.className = 'message-content';
+                contentDiv.textContent = content;
+                
+                switch (type) {
+                    case 'user':
+                        header.textContent = 'You';
+                        break;
+                    case 'assistant':
+                        header.textContent = 'Matrix AI';
+                        break;
+                    case 'system':
+                        header.textContent = 'System';
+                        break;
+                    case 'error':
+                        header.textContent = 'Error';
+                        break;
+                }
+                
+                messageDiv.appendChild(header);
+                messageDiv.appendChild(contentDiv);
+                this.elements.messagesContainer.appendChild(messageDiv);
+                
+                this.messageCount++;
+                this.elements.messageCount.textContent = this.messageCount;
+                
+                this.scrollToBottom();
+            }
+
+            clearMessages() {
+                this.elements.messagesContainer.innerHTML = '';
+                this.messageCount = 0;
+                this.elements.messageCount.textContent = '0';
+                this.addMessage('system', 'Messages cleared');
+            }
+
+            showTypingIndicator() {
+                this.elements.typingIndicator.style.display = 'flex';
+                this.scrollToBottom();
+            }
+
+            hideTypingIndicator() {
+                this.elements.typingIndicator.style.display = 'none';
+            }
+
+            scrollToBottom() {
+                setTimeout(() => {
+                    this.elements.messagesContainer.scrollTop = this.elements.messagesContainer.scrollHeight;
+                }, 100);
+            }
+        }
+
+        // Initialize the chat when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            new UltimateMatrixChat();
+        });
+    </script>
+</body>
+</html> 

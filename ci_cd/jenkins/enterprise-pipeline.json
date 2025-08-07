@@ -1,0 +1,13 @@
+{
+  "name": "enterprise-ui-pipeline",
+  "budget": "$500B",
+  "technology": "Jenkins X + ArgoCD",
+  "stages": [
+    "code-analysis",
+    "security-scan",
+    "build",
+    "test",
+    "deploy-staging",
+    "deploy-production"
+  ]
+}

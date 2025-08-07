@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔮 Matrix Chat - WebGL Fixed</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Courier New', monospace;
+            background: #000;
+            color: #00ff41;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .header {
+            background: rgba(0, 255, 65, 0.1);
+            padding: 10px 20px;
+            border-bottom: 2px solid #00ff41;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .title { font-size: 24px; font-weight: bold; }
+        .status { display: flex; gap: 20px; }
+        .connection-status {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .connected { background: #00ff41; color: #000; }
+        .disconnected { background: #ff0040; color: #fff; }
+        .main-container {
+            flex: 1;
+            display: flex;
+            position: relative;
+        }
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: rgba(0, 0, 0, 0.8);
+        }
+        .messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            position: relative;
+        }
+        .message {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-left: 3px solid #00ff41;
+            background: rgba(0, 255, 65, 0.05);
+        }
+        .message.user { border-left-color: #0080ff; background: rgba(0, 128, 255, 0.05); }
+        .message.system { border-left-color: #ff8000; background: rgba(255, 128, 0, 0.05); }
+        .message-header { font-size: 12px; color: #888; margin-bottom: 5px; }
+        .message-content { font-size: 14px; line-height: 1.4; }
+        .input-container {
+            padding: 20px;
+            border-top: 2px solid #00ff41;
+            background: rgba(0, 0, 0, 0.9);
+        }
+        .input-group { display: flex; gap: 10px; }
+        .message-input {
+            flex: 1;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #00ff41;
+            color: #00ff41;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            outline: none;
+        }
+        .btn {
+            padding: 12px 20px;
+            background: #00ff41;
+            color: #000;
+            border: none;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn:disabled { background: #666; cursor: not-allowed; }
+        .controls { padding: 20px; background: rgba(0, 0, 0, 0.9); border-top: 2px solid #00ff41; }
+        .control-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+        #matrixCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.5); }
+        ::-webkit-scrollbar-thumb { background: #00ff41; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <canvas id="matrixCanvas"></canvas>
+    
+    <div class="header">
+        <div class="title">🔮 Matrix Secure Chat</div>
+        <div class="status">
+            <div id="connectionStatus" class="connection-status disconnected">Disconnected</div>
+            <div id="latency">Latency: --</div>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div class="chat-container">
+            <div id="messages" class="messages"></div>
+            
+            <div class="input-container">
+                <div class="input-group">
+                    <input type="text" id="messageInput" class="message-input" placeholder="Enter your message..." maxlength="500">
+                    <button id="sendBtn" class="btn">Send</button>
+                </div>
+            </div>
+
+            <div class="controls">
+                <div class="control-buttons">
+                    <button id="connectBtn" class="btn">Connect</button>
+                    <button id="disconnectBtn" class="btn" disabled>Disconnect</button>
+                    <button id="clearBtn" class="btn">Clear</button>
+                    <button id="testBtn" class="btn">Test</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let websocket = null;
+        let isConnected = false;
+        let messageCount = 0;
+        let errorCount = 0;
+        let startTime = Date.now();
+
+        // DOM elements
+        const messagesEl = document.getElementById('messages');
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const connectBtn = document.getElementById('connectBtn');
+        const disconnectBtn = document.getElementById('disconnectBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const testBtn = document.getElementById('testBtn');
+        const connectionStatus = document.getElementById('connectionStatus');
+        const latencyEl = document.getElementById('latency');
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeMatrixRain();
+            setupEventListeners();
+            setTimeout(connect, 1000);
+        });
+
+        function initializeMatrixRain() {
+            const canvas = document.getElementById('matrixCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            if (!ctx) {
+                console.warn('Canvas 2D context not available, using fallback');
+                return;
+            }
+
+            // Set canvas size
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            // Matrix rain effect
+            const drops = [];
+            const fontSize = 14;
+            const columns = Math.floor(canvas.width / fontSize);
+            
+            for (let i = 0; i < columns; i++) {
+                drops[i] = 1;
+            }
+
+            function draw() {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                ctx.fillStyle = '#00ff41';
+                ctx.font = fontSize + 'px monospace';
+                
+                for (let i = 0; i < drops.length; i++) {
+                    const text = String.fromCharCode(0x30A0 + Math.random() * 96);
+                    ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                    
+                    if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                        drops[i] = 0;
+                    }
+                    drops[i]++;
+                }
+            }
+
+            setInterval(draw, 50);
+        }
+
+        function setupEventListeners() {
+            connectBtn.addEventListener('click', connect);
+            disconnectBtn.addEventListener('click', disconnect);
+            sendBtn.addEventListener('click', sendMessage);
+            clearBtn.addEventListener('click', clearMessages);
+            testBtn.addEventListener('click', testConnection);
+            
+            messageInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+        }
+
+        function connect() {
+            if (isConnected) return;
+            
+            try {
+                websocket = new WebSocket('ws://localhost:8081');
+                
+                websocket.onopen = function() {
+                    isConnected = true;
+                    updateConnectionStatus(true);
+                    logMessage('System', 'Connected to Matrix server', 'system');
+                };
+                
+                websocket.onmessage = function(event) {
+                    try {
+                        const data = JSON.parse(event.data);
+                        handleMessage(data);
+                    } catch (error) {
+                        logError('Failed to parse message: ' + error.message);
+                    }
+                };
+                
+                websocket.onclose = function() {
+                    isConnected = false;
+                    updateConnectionStatus(false);
+                    logMessage('System', 'Disconnected from server', 'system');
+                };
+                
+                websocket.onerror = function(error) {
+                    logError('WebSocket error: ' + error);
+                };
+                
+            } catch (error) {
+                logError('Failed to connect: ' + error.message);
+            }
+        }
+
+        function disconnect() {
+            if (websocket) {
+                websocket.close();
+                websocket = null;
+            }
+            isConnected = false;
+            updateConnectionStatus(false);
+        }
+
+        function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message || !isConnected) return;
+            
+            const data = {
+                type: 'chat',
+                message: message,
+                timestamp: Date.now()
+            };
+            
+            websocket.send(JSON.stringify(data));
+            logMessage('You', message, 'user');
+            messageInput.value = '';
+            messageCount++;
+        }
+
+        function handleMessage(data) {
+            switch (data.type) {
+                case 'chat':
+                    logMessage('AI', data.message, 'ai');
+                    break;
+                case 'system':
+                    logMessage('System', data.message, 'system');
+                    break;
+                case 'pong':
+                    updateLatency(Date.now() - data.timestamp);
+                    break;
+                default:
+                    logMessage('Unknown', JSON.stringify(data), 'system');
+            }
+            messageCount++;
+        }
+
+        function logMessage(sender, message, type) {
+            const messageEl = document.createElement('div');
+            messageEl.className = `message ${type}`;
+            
+            const header = document.createElement('div');
+            header.className = 'message-header';
+            header.textContent = `${sender} - ${new Date().toLocaleTimeString()}`;
+            
+            const content = document.createElement('div');
+            content.className = 'message-content';
+            content.textContent = message;
+            
+            messageEl.appendChild(header);
+            messageEl.appendChild(content);
+            messagesEl.appendChild(messageEl);
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+        }
+
+        function logError(message) {
+            errorCount++;
+            logMessage('Error', message, 'system');
+        }
+
+        function clearMessages() {
+            messagesEl.innerHTML = '';
+            messageCount = 0;
+        }
+
+        function testConnection() {
+            if (!isConnected) {
+                logMessage('System', 'Not connected to server', 'system');
+                return;
+            }
+            
+            const testData = {
+                type: 'system',
+                command: 'ping',
+                timestamp: Date.now()
+            };
+            
+            websocket.send(JSON.stringify(testData));
+            logMessage('System', 'Ping sent to server', 'system');
+        }
+
+        function updateConnectionStatus(connected) {
+            if (connected) {
+                connectionStatus.textContent = 'Connected';
+                connectionStatus.className = 'connection-status connected';
+                connectBtn.disabled = true;
+                disconnectBtn.disabled = false;
+                sendBtn.disabled = false;
+            } else {
+                connectionStatus.textContent = 'Disconnected';
+                connectionStatus.className = 'connection-status disconnected';
+                connectBtn.disabled = false;
+                disconnectBtn.disabled = true;
+                sendBtn.disabled = true;
+            }
+        }
+
+        function updateLatency(latency) {
+            latencyEl.textContent = `Latency: ${latency}ms`;
+        }
+    </script>
+</body>
+</html> 

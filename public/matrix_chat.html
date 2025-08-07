@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔮 Matrix Secure Chat AI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: #000;
+            color: #00ff41;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Matrix Rain Effect */
+        .matrix-rain {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .rain-drop {
+            position: absolute;
+            color: #00ff41;
+            font-size: 14px;
+            font-weight: bold;
+            text-shadow: 0 0 5px #00ff41;
+            animation: fall linear infinite;
+        }
+
+        @keyframes fall {
+            0% {
+                transform: translateY(-100px);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh);
+                opacity: 0;
+            }
+        }
+
+        /* Main Container */
+        .chat-container {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.9);
+            border: 2px solid #00ff41;
+            box-shadow: 
+                0 0 20px rgba(0, 255, 65, 0.5),
+                inset 0 0 20px rgba(0, 255, 65, 0.1);
+            backdrop-filter: blur(5px);
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(90deg, rgba(0, 255, 65, 0.2), rgba(0, 0, 0, 0.8), rgba(0, 255, 65, 0.2));
+            padding: 20px;
+            border-bottom: 2px solid #00ff41;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 65, 0.1), transparent);
+            animation: scan 3s linear infinite;
+        }
+
+        @keyframes scan {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .header h1 {
+            font-size: 2em;
+            text-shadow: 
+                0 0 10px #00ff41,
+                0 0 20px #00ff41,
+                0 0 30px #00ff41;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 10px #00ff41, 0 0 20px #00ff41, 0 0 30px #00ff41; }
+            to { text-shadow: 0 0 15px #00ff41, 0 0 25px #00ff41, 0 0 35px #00ff41; }
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 15px;
+            border: 1px solid #00ff41;
+            border-radius: 5px;
+        }
+
+        .status-indicator {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #ff4444;
+            animation: pulse 2s infinite;
+            box-shadow: 0 0 10px currentColor;
+        }
+
+        .status-indicator.connected {
+            background: #00ff41;
+            animation: matrix-pulse 1s infinite;
+        }
+
+        @keyframes matrix-pulse {
+            0%, 100% { 
+                box-shadow: 0 0 10px #00ff41, 0 0 20px #00ff41;
+                transform: scale(1);
+            }
+            50% { 
+                box-shadow: 0 0 20px #00ff41, 0 0 30px #00ff41;
+                transform: scale(1.1);
+            }
+        }
+
+        /* Controls Panel */
+        .controls {
+            display: flex;
+            gap: 20px;
+            padding: 20px;
+            border-bottom: 1px solid #00ff41;
+            background: rgba(0, 0, 0, 0.8);
+            border-left: 3px solid #00ff41;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .control-group label {
+            font-size: 0.9em;
+            color: #00cc33;
+            font-weight: bold;
+        }
+
+        .control-group select,
+        .control-group input {
+            background: #1a1a1a;
+            border: 1px solid #00ff41;
+            color: #00ff41;
+            padding: 8px 12px;
+            border-radius: 5px;
+            font-family: inherit;
+            transition: all 0.3s ease;
+        }
+
+        .control-group select:focus,
+        .control-group input:focus {
+            outline: none;
+            border-color: #00cc33;
+            box-shadow: 0 0 10px rgba(0, 255, 65, 0.5);
+            background: #2a2a2a;
+        }
+
+        /* Messages Area */
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            background: rgba(0, 0, 0, 0.6);
+        }
+
+        .messages::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .messages::-webkit-scrollbar-track {
+            background: #1a1a1a;
+        }
+
+        .messages::-webkit-scrollbar-thumb {
+            background: #00ff41;
+            border-radius: 4px;
+        }
+
+        .message {
+            display: flex;
+            gap: 15px;
+            animation: messageSlide 0.5s ease-out;
+            position: relative;
+        }
+
+        @keyframes messageSlide {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #00ff41, #00cc33);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2em;
+            flex-shrink: 0;
+            box-shadow: 0 0 15px rgba(0, 255, 65, 0.5);
+            border: 2px solid #00ff41;
+        }
+
+        .message-content {
+            flex: 1;
+            background: rgba(0, 255, 65, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid #00ff41;
+            word-wrap: break-word;
+            position: relative;
+            backdrop-filter: blur(5px);
+        }
+
+        .message-content::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, transparent, rgba(0, 255, 65, 0.05), transparent);
+            border-radius: 10px;
+            pointer-events: none;
+        }
+
+        .message.user .message-content {
+            background: rgba(0, 100, 255, 0.15);
+            border-left-color: #0066ff;
+        }
+
+        .message.assistant .message-content {
+            background: rgba(255, 100, 0, 0.15);
+            border-left-color: #ff6600;
+        }
+
+        .message.system .message-content {
+            background: rgba(255, 255, 0, 0.15);
+            border-left-color: #ffff00;
+        }
+
+        .message.error .message-content {
+            background: rgba(255, 0, 0, 0.15);
+            border-left-color: #ff0000;
+        }
+
+        /* Input Area */
+        .input-area {
+            padding: 20px;
+            border-top: 2px solid #00ff41;
+            background: rgba(0, 0, 0, 0.9);
+            position: relative;
+        }
+
+        .input-container {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .input-container input {
+            flex: 1;
+            background: #1a1a1a;
+            border: 2px solid #00ff41;
+            color: #00ff41;
+            padding: 15px 20px;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 1em;
+            transition: all 0.3s ease;
+        }
+
+        .input-container input:focus {
+            outline: none;
+            border-color: #00cc33;
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.5);
+            background: #2a2a2a;
+        }
+
+        .input-container input::placeholder {
+            color: #666;
+        }
+
+        .input-container button {
+            background: linear-gradient(45deg, #00ff41, #00cc33);
+            color: #000;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1em;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 0 15px rgba(0, 255, 65, 0.3);
+        }
+
+        .input-container button:hover {
+            background: linear-gradient(45deg, #00cc33, #00ff41);
+            box-shadow: 0 0 25px rgba(0, 255, 65, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .input-container button:active {
+            transform: translateY(0);
+        }
+
+        .input-container button:disabled {
+            background: #333;
+            color: #666;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        /* Typing Indicator */
+        .typing-indicator {
+            display: none;
+            padding: 15px;
+            color: #00ff41;
+            font-style: italic;
+            text-align: center;
+            animation: typing 1.5s infinite;
+        }
+
+        @keyframes typing {
+            0%, 50% { opacity: 1; }
+            25%, 75% { opacity: 0.5; }
+        }
+
+        /* Metrics */
+        .metrics {
+            display: flex;
+            gap: 30px;
+            padding: 15px 20px;
+            background: rgba(0, 0, 0, 0.8);
+            border-top: 1px solid #00ff41;
+            font-size: 0.9em;
+        }
+
+        .metric {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .metric-value {
+            font-weight: bold;
+            color: #00ff41;
+            font-size: 1.2em;
+            text-shadow: 0 0 5px #00ff41;
+        }
+
+        .reconnect-button {
+            background: linear-gradient(45deg, #ff6600, #ff4400);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .reconnect-button:hover {
+            background: linear-gradient(45deg, #ff4400, #ff6600);
+            box-shadow: 0 0 15px rgba(255, 102, 0, 0.5);
+        }
+
+               /* Matrix Effects - Grid removed for cleaner Agent Smith effect */
+    </style>
+</head>
+<body>
+    <!-- Matrix Rain Effect -->
+    <div class="matrix-rain" id="matrixRain"></div>
+    
+               <!-- Matrix Grid Overlay - Removed for cleaner Agent Smith effect -->
+
+    <div class="chat-container">
+        <div class="header">
+            <h1>🔮 Matrix Secure Chat AI</h1>
+            <div class="connection-status">
+                <div class="status-indicator" id="statusIndicator"></div>
+                <span id="connectionText">Disconnected</span>
+                <button class="reconnect-button" id="reconnectButton" onclick="matrixChat.reconnect()">Reconnect</button>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="control-group">
+                <label for="roleSelector">🔮 Matrix Role:</label>
+                <select id="roleSelector">
+                    <option value="assistant">AI Assistant</option>
+                    <option value="coder">Code Expert</option>
+                    <option value="analyst">Data Analyst</option>
+                    <option value="security">Security Expert</option>
+                    <option value="matrix">Matrix Agent</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label for="temperature">🌡️ Temperature: <span id="tempValue">0.7</span></label>
+                <input type="range" id="temperature" min="0" max="2" step="0.1" value="0.7">
+            </div>
+            <div class="control-group">
+                <label for="maxTokens">⚡ Max Tokens:</label>
+                <input type="number" id="maxTokens" min="50" max="2000" value="500">
+            </div>
+        </div>
+
+        <div class="messages" id="messages" style="position:relative; overflow:hidden;"></div>
+
+        <div class="typing-indicator" id="typingIndicator">
+            🔮 Matrix AI is processing...
+        </div>
+
+        <div class="input-area">
+            <div class="input-container">
+                <input type="text" id="messageInput" placeholder="Enter your message in the Matrix..." onkeypress="if(event.key==='Enter') matrixChat.sendMessage()">
+                <button id="sendButton" onclick="matrixChat.sendMessage()" disabled>Send</button>
+            </div>
+        </div>
+
+        <div class="metrics">
+            <div class="metric">
+                <span>Messages:</span>
+                <span class="metric-value" id="messageCount">0</span>
+            </div>
+            <div class="metric">
+                <span>Session ID:</span>
+                <span class="metric-value" id="sessionId">-</span>
+            </div>
+            <div class="metric">
+                <span>Matrix Status:</span>
+                <span class="metric-value" id="matrixStatus">Active</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class MatrixChatApp {
+            constructor() {
+                this.ws = null;
+                this.isConnected = false;
+                this.sessionId = null;
+                this.messageCount = 0;
+                this.reconnectAttempts = 0;
+                this.maxReconnectAttempts = 5;
+                this.reconnectDelay = 2000;
+
+                this.elements = {
+                    messages: document.getElementById('messages'),
+                    input: document.getElementById('messageInput'),
+                    sendButton: document.getElementById('sendButton'),
+                    connectionStatus: document.getElementById('statusIndicator'),
+                    connectionText: document.getElementById('connectionText'),
+                    reconnectButton: document.getElementById('reconnectButton'),
+                    roleSelector: document.getElementById('roleSelector'),
+                    temperature: document.getElementById('temperature'),
+                    tempValue: document.getElementById('tempValue'),
+                    maxTokens: document.getElementById('maxTokens'),
+                    typingIndicator: document.getElementById('typingIndicator'),
+                    messageCount: document.getElementById('messageCount'),
+                    sessionId: document.getElementById('sessionId'),
+                    matrixStatus: document.getElementById('matrixStatus')
+                };
+
+                this.setupEventListeners();
+                this.createMatrixRain();
+                this.connect();
+            }
+
+            createMatrixRain() {
+                const rainContainer = document.getElementById('matrixRain');
+                const digits = ['1','2','3','4','5','6','7','8','9'];
+                for (let i = 0; i < 70; i++) {
+                    const drop = document.createElement('div');
+                    drop.className = 'rain-drop';
+                    drop.style.left = Math.random() * 100 + '%';
+                    drop.style.animationDuration = (Math.random() * 3 + 2) + 's';
+                    drop.style.animationDelay = Math.random() * 2 + 's';
+                    const digitSpan = document.createElement('span');
+                    digitSpan.className = 'digit';
+                    let idx = Math.floor(Math.random() * digits.length);
+                    digitSpan.textContent = digits[idx];
+                    drop.appendChild(digitSpan);
+                    const interval = 100 + Math.random() * 120;
+                    setInterval(() => {
+                        idx = (idx + 1) % digits.length;
+                        digitSpan.textContent = digits[idx];
+                    }, interval);
+                    rainContainer.appendChild(drop);
+                }
+            }
+
+            setupEventListeners() {
+                this.elements.roleSelector.addEventListener('change', (e) => {
+                    this.switchRole(e.target.value);
+                });
+
+                this.elements.temperature.addEventListener('input', (e) => {
+                    this.elements.tempValue.textContent = e.target.value;
+                });
+
+                const observer = new MutationObserver(() => {
+                    this.scrollToBottom();
+                });
+                observer.observe(this.elements.messages, {
+                    childList: true,
+                    subtree: true
+                });
+
+                this.elements.sendButton.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    this.sendMessage();
+                });
+                this.elements.input.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        this.sendMessage();
+                    }
+                });
+            }
+
+            connect() {
+                const wsUrl = 'ws://localhost:8081';
+                console.log('🔮 Attempting to connect to Matrix:', wsUrl);
+                this.ws = new WebSocket(wsUrl);
+                this.ws.onopen = () => { this.onConnected(); };
+                this.ws.onmessage = (event) => { this.onMessage(event); };
+                this.ws.onclose = () => { this.onDisconnected(); };
+                this.ws.onerror = (error) => { this.onError(error); };
+            }
+
+            reconnect() {
+                if (this.reconnectAttempts >= this.maxReconnectAttempts) {
+                    console.error('🔴 Max Matrix reconnect attempts reached');
+                    this.addMessage('error', '🔴 Failed to reconnect to the Matrix after multiple attempts');
+                    return;
+                }
+                this.reconnectAttempts++;
+                console.log(`🔮 Matrix reconnect attempt ${this.reconnectAttempts}/${this.maxReconnectAttempts}`);
+                try {
+                    if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
+                        this.ws.close();
+                    }
+                } catch (_) {}
+                setTimeout(() => { this.connect(); }, this.reconnectDelay);
+            }
+
+            onConnected() {
+                this.isConnected = true;
+                this.reconnectAttempts = 0;
+                this.elements.connectionStatus.classList.add('connected');
+                this.elements.connectionText.textContent = 'Connected to Matrix';
+                this.elements.sendButton.disabled = false;
+                this.elements.reconnectButton.style.display = 'none';
+                this.elements.matrixStatus.textContent = 'Online';
+                this.addMessage('system', '🔮 Welcome to the Matrix! Connection established successfully.');
+            }
+
+            onMessage(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    this.handleMessage(data);
+                } catch (error) {
+                    console.error('🔴 Error parsing Matrix message:', error);
+                    this.addMessage('error', '🔴 Error parsing server message from the Matrix');
+                }
+            }
+
+            handleMessage(data) {
+                switch (data.type) {
+                    case 'system':
+                        this.addMessage('system', data.message, data);
+                        if (data.session_id) {
+                            this.sessionId = data.session_id;
+                            this.elements.sessionId.textContent = data.session_id.substring(0, 8);
+                        }
+                        break;
+                    case 'chat':
+                    case 'response':
+                        this.hideTypingIndicator();
+                        this.addMessage('assistant', data.message, data);
+                        break;
+                    case 'error':
+                        this.hideTypingIndicator();
+                        this.addMessage('error', data.message, data);
+                        break;
+                    default:
+                        this.addMessage('system', JSON.stringify(data), data);
+                }
+            }
+
+            onDisconnected() {
+                this.isConnected = false;
+                this.elements.connectionStatus.classList.remove('connected');
+                this.elements.connectionText.textContent = 'Disconnected from Matrix';
+                this.elements.sendButton.disabled = true;
+                this.elements.reconnectButton.style.display = 'inline-block';
+                this.elements.matrixStatus.textContent = 'Offline';
+                this.addMessage('system', '🔮 Disconnected from the Matrix');
+            }
+
+            onError(error) {
+                console.error('🔴 Matrix WebSocket error:', error);
+                this.addMessage('error', '🔴 Matrix connection error occurred');
+            }
+
+            sendMessage() {
+                const message = this.elements.input.value.trim();
+                if (!message || !this.isConnected) return;
+                this.messageCount++;
+                const messageData = { type: 'chat', message, user_id: this.sessionId || 'matrix_user', timestamp: new Date().toISOString() };
+                this.ws.send(JSON.stringify(messageData));
+                this.addMessage('user', message);
+                this.elements.input.value = '';
+                this.showTypingIndicator();
+                this.updateMetrics();
+            }
+
+            switchRole(newRole) {
+                this.elements.roleSelector.value = newRole;
+                this.addMessage('system', `🔮 Matrix role switched to: ${newRole}`);
+            }
+
+            addMessage(type, content, metadata = {}) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${type}`;
+                const avatarDiv = document.createElement('div');
+                avatarDiv.className = 'message-avatar';
+                switch (type) {
+                    case 'user': avatarDiv.textContent = '👤'; break;
+                    case 'assistant': avatarDiv.textContent = '🤖'; break;
+                    case 'system': avatarDiv.textContent = '⚙️'; break;
+                    case 'error': avatarDiv.textContent = '⚠️'; break;
+                }
+                const contentDiv = document.createElement('div');
+                contentDiv.className = 'message-content';
+                contentDiv.textContent = content;
+                messageDiv.appendChild(avatarDiv);
+                messageDiv.appendChild(contentDiv);
+                this.elements.messages.appendChild(messageDiv);
+            }
+
+            showTypingIndicator() { this.elements.typingIndicator.style.display = 'block'; }
+            hideTypingIndicator() { this.elements.typingIndicator.style.display = 'none'; }
+            scrollToBottom() { this.elements.messages.scrollTop = this.elements.messages.scrollHeight; }
+            updateMetrics() { this.elements.messageCount.textContent = this.messageCount; }
+        }
+
+        const matrixChat = new MatrixChatApp();
+    </script>
+
+    <!-- GPU-accelerated numeric rain using PixiJS (background + inner chat overlay) -->
+    <script src="https://cdn.jsdelivr.net/npm/pixi.js@7/dist/pixi.min.js"></script>
+    <script>
+        function createNumericRain(app, count) {
+            const streams = [];
+            
+            // Agent Smith takeover effect - multiple layers with menacing intensity
+            const layers = 4; // More layers for overwhelming effect
+            const streamsPerLayer = Math.ceil(count / layers);
+            
+            for (let layer = 0; layer < layers; layer++) {
+                const layerCount = Math.min(streamsPerLayer, count - layer * streamsPerLayer);
+                const columns = Math.ceil(Math.sqrt(layerCount * 1.5)); // Denser grid
+                const columnWidth = app.renderer.width / columns;
+                const rowHeight = 8; // Ultra-tight spacing
+                
+                for (let i = 0; i < layerCount; i++) {
+                    const column = i % columns;
+                    const row = Math.floor(i / columns);
+                    
+                    // Agent Smith color variations - green to dark green to black
+                    const colors = [0x00ff41, 0x00cc33, 0x009900, 0x006600, 0x003300];
+                    const color = colors[layer % colors.length];
+                    
+                    // Smaller, focused font sizes - won't distract from workspace
+                    const fontSize = 8 + (layer * 2) + Math.random() * 4; // 8-18px (much smaller)
+                    
+                    const text = new PIXI.Text('0', { 
+                        fontFamily: 'monospace', 
+                        fontSize: fontSize,
+                        fontWeight: 'bold',
+                        fill: color,
+                        align: 'center',
+                        stroke: 0x000000,
+                        strokeThickness: 0.5
+                    });
+                    
+                    // Perfect grid positioning with slight variation
+                    text.x = column * columnWidth + (columnWidth * 0.05);
+                    text.y = -row * rowHeight - Math.random() * app.renderer.height;
+                    text.alpha = 0.6 - (layer * 0.1); // More subtle alpha
+                    
+                    // Agent Smith speed - faster and more aggressive
+                    const speed = 8 + (layer * 3) + Math.random() * 12; // 8-32 pixels/frame
+                    
+                    streams.push({ 
+                        node: text, 
+                        speed, 
+                        frame: 0, 
+                        digit: Math.floor(Math.random()*10), 
+                        digitEvery: 1, // Maximum speed
+                        column,
+                        originalX: text.x,
+                        layer,
+                        color,
+                        fontSize,
+                        takeoverMode: Math.random() > 0.8, // Fewer takeover effects
+                        takeoverTimer: 0
+                    });
+                    app.stage.addChild(text);
+                }
+            }
+            
+            app.ticker.add(() => {
+                for (const s of streams) {
+                    s.node.y += s.speed;
+                    s.frame++;
+                    s.takeoverTimer++;
+                    
+                    // Agent Smith digit cycling - maximum intensity
+                    if (s.frame % s.digitEvery === 0) {
+                        s.digit = (s.digit + 1) % 10;
+                        s.node.text = String(s.digit);
+                        
+                        // Subtle takeover mode - occasional size changes and color shifts
+                        if (s.takeoverMode && s.takeoverTimer % 60 === 0) {
+                            s.node.fontSize = s.fontSize + (Math.random() - 0.5) * 2; // Smaller changes
+                            s.node.tint = Math.random() > 0.5 ? 0x00ff41 : 0x00cc33;
+                        }
+                    }
+                    
+                    // Reset with Agent Smith precision
+                    if (s.node.y > app.renderer.height + 30) {
+                        s.node.y = -30;
+                        s.node.x = s.originalX; // Perfect column alignment
+                        s.takeoverTimer = 0;
+                        
+                        // Occasionally change layer for dynamic effect
+                        if (Math.random() > 0.98) {
+                            s.layer = (s.layer + 1) % layers;
+                            s.node.alpha = 0.6 - (s.layer * 0.1);
+                        }
+                    }
+                }
+            });
+        }
+
+        function initPixiRains() {
+            // Background (full-screen Agent Smith takeover)
+            const bgApp = new PIXI.Application({ 
+                resizeTo: window, 
+                backgroundAlpha: 0, 
+                antialias: true,
+                resolution: window.devicePixelRatio || 1
+            });
+            bgApp.view.style.position = 'fixed';
+            bgApp.view.style.top = '0';
+            bgApp.view.style.left = '0';
+            bgApp.view.style.zIndex = '0';
+            bgApp.view.style.pointerEvents = 'none';
+            document.body.insertBefore(bgApp.view, document.body.firstChild);
+            createNumericRain(bgApp, 1200); // Massive Agent Smith takeover
+
+            // Inner overlay (messages workspace - Cypher's steak scene)
+            const messagesEl = document.getElementById('messages');
+            const innerApp = new PIXI.Application({ 
+                width: messagesEl.clientWidth, 
+                height: messagesEl.clientHeight, 
+                backgroundAlpha: 0, 
+                antialias: true,
+                resolution: window.devicePixelRatio || 1
+            });
+            innerApp.view.style.position = 'absolute';
+            innerApp.view.style.top = '0';
+            innerApp.view.style.left = '0';
+            innerApp.view.style.width = '100%';
+            innerApp.view.style.height = '100%';
+            innerApp.view.style.pointerEvents = 'none';
+            messagesEl.appendChild(innerApp.view);
+            createNumericRain(innerApp, 400); // Dense inner takeover
+
+            const ro = new ResizeObserver(() => {
+                innerApp.renderer.resize(messagesEl.clientWidth, messagesEl.clientHeight);
+            });
+            ro.observe(messagesEl);
+        }
+
+        if (window.PIXI) {
+            initPixiRains();
+        } else {
+            window.addEventListener('load', initPixiRains);
+        }
+    </script>
+</body>
+</html> 

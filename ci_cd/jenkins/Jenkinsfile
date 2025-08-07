@@ -1,0 +1,934 @@
+/**
+ * ===================================================================
+ * SECURE CHAT AI - COMPREHENSIVE CI/CD PIPELINE
+ * Three-Silo Architecture: Development, Delivery, Security
+ * Integrates ALL specified technologies with enterprise-grade automation
+ * ===================================================================
+ */
+
+pipeline {
+    agent none
+    
+    options {
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+        timeout(time: 120, unit: 'MINUTES')
+        timestamps()
+        skipDefaultCheckout()
+        parallelsAlwaysFailFast()
+    }
+    
+    environment {
+        // Global Configuration
+        PROJECT_NAME = 'secure-chat-ai'
+        DOCKER_REGISTRY = 'your-registry.com'
+        KUBECONFIG = credentials('kubeconfig')
+        
+        // ML Environment
+        PYTORCH_VERSION = '2.0.1'
+        TENSORFLOW_VERSION = '2.13.0'
+        TRANSFORMERS_VERSION = '4.35.0'
+        
+        // Security
+        VAULT_ADDR = 'https://vault.your-domain.com'
+        VAULT_TOKEN = credentials('vault-token')
+        
+        // Cloud Configuration
+        AWS_DEFAULT_REGION = 'us-west-2'
+        AWS_CREDENTIALS = credentials('aws-credentials')
+        
+        // Notification
+        SLACK_WEBHOOK = credentials('slack-webhook')
+        
+        // Quality Gates
+        CODE_COVERAGE_THRESHOLD = '80'
+        SECURITY_SCAN_THRESHOLD = 'HIGH'
+        PERFORMANCE_THRESHOLD = '2000' // ms
+    }
+    
+    stages {
+        stage('🚀 Pipeline Initialization') {
+            agent { label 'master' }
+            steps {
+                script {
+                    // Pipeline metadata
+                    env.BUILD_TIMESTAMP = sh(returnStdout: true, script: 'date +%Y%m%d_%H%M%S').trim()
+                    env.GIT_COMMIT_SHORT = sh(returnStdout: true, script: 'git rev-parse --short HEAD').trim()
+                    env.PIPELINE_ID = "${env.BUILD_NUMBER}_${env.GIT_COMMIT_SHORT}"
+                    
+                    // Determine deployment strategy
+                    if (env.BRANCH_NAME == 'main') {
+                        env.DEPLOY_ENVIRONMENT = 'production'
+                        env.DEPLOY_STRATEGY = 'blue-green'
+                    } else if (env.BRANCH_NAME == 'develop') {
+                        env.DEPLOY_ENVIRONMENT = 'staging'
+                        env.DEPLOY_STRATEGY = 'rolling'
+                    } else {
+                        env.DEPLOY_ENVIRONMENT = 'development'
+                        env.DEPLOY_STRATEGY = 'recreate'
+                    }
+                    
+                    // Notify pipeline start
+                    slackSend(
+                        channel: '#ci-cd',
+                        color: '#36a64f',
+                        message: "🚀 Pipeline started: ${env.PROJECT_NAME} | Branch: ${env.BRANCH_NAME} | Environment: ${env.DEPLOY_ENVIRONMENT}"
+                    )
+                }
+                
+                checkout scm
+                
+                // Setup workspace
+                sh '''
+                    echo "=== Pipeline Configuration ==="
+                    echo "Pipeline ID: ${PIPELINE_ID}"
+                    echo "Environment: ${DEPLOY_ENVIRONMENT}"
+                    echo "Strategy: ${DEPLOY_STRATEGY}"
+                    echo "Timestamp: ${BUILD_TIMESTAMP}"
+                    
+                    # Create artifact directories
+                    mkdir -p artifacts/{models,reports,docker,charts}
+                    mkdir -p test-results/{unit,integration,security,performance}
+                '''
+            }
+        }
+        
+        stage('🔍 Code Quality & Security Analysis') {
+            parallel {
+                stage('📊 Static Code Analysis') {
+                    agent { label 'sonar' }
+                    steps {
+                        script {
+                            // SonarQube analysis
+                            withSonarQubeEnv('sonarqube') {
+                                sh '''
+                                    sonar-scanner \
+                                        -Dsonar.projectKey=${PROJECT_NAME} \
+                                        -Dsonar.sources=src,renderer \
+                                        -Dsonar.tests=tests \
+                                        -Dsonar.python.coverage.reportPaths=coverage.xml \
+                                        -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info
+                                '''
+                            }
+                            
+                            // Quality gate
+                            timeout(time: 10, unit: 'MINUTES') {
+                                def qg = waitForQualityGate()
+                                if (qg.status != 'OK') {
+                                    error "Pipeline aborted due to quality gate failure: ${qg.status}"
+                                }
+                            }
+                        }
+                    }
+                }
+                
+                stage('🔒 Security Scanning') {
+                    agent { label 'security' }
+                    steps {
+                        script {
+                            // SAST with Bandit (Python)
+                            sh '''
+                                bandit -r src/ -f json -o test-results/security/bandit-report.json || true
+                                safety check --json --output test-results/security/safety-report.json || true
+                            '''
+                            
+                            // SAST with ESLint Security (JavaScript)
+                            sh '''
+                                npx eslint renderer/ public/ --ext .js --format json -o test-results/security/eslint-security.json || true
+                            '''
+                            
+                            // Dependency scanning
+                            sh '''
+                                # Python dependencies
+                                pip-audit --format=json --output=test-results/security/pip-audit.json || true
+                                
+                                # JavaScript dependencies
+                                npm audit --json > test-results/security/npm-audit.json || true
+                            '''
+                            
+                            // Infrastructure as Code scanning
+                            sh '''
+                                # Terraform security scan
+                                tfsec infrastructure/terraform/ --format json --out test-results/security/tfsec-report.json || true
+                                
+                                # Kubernetes security scan
+                                kubesec scan k8s/**/*.yaml > test-results/security/kubesec-report.json || true
+                            '''
+                            
+                            // Docker image security (when available)
+                            sh '''
+                                if [ -f "docker/Dockerfile.fastapi-serving" ]; then
+                                    trivy config docker/ --format json --output test-results/security/trivy-config.json || true
+                                fi
+                            '''
+                        }
+                        
+                        publishHTML([
+                            allowMissing: false,
+                            alwaysLinkToLastBuild: true,
+                            keepAll: true,
+                            reportDir: 'test-results/security',
+                            reportFiles: '*.json',
+                            reportName: 'Security Scan Report'
+                        ])
+                    }
+                }
+                
+                stage('📋 License Compliance') {
+                    agent { label 'compliance' }
+                    steps {
+                        sh '''
+                            # Python license check
+                            pip-licenses --format=json --output-file=test-results/security/python-licenses.json
+                            
+                            # JavaScript license check
+                            license-checker --json --out test-results/security/js-licenses.json
+                            
+                            # FOSSA deep scan (if available)
+                            if command -v fossa &> /dev/null; then
+                                fossa analyze
+                                fossa test --json > test-results/security/fossa-report.json || true
+                            fi
+                        '''
+                    }
+                }
+            }
+        }
+        
+        stage('🧪 DEVELOPMENT SILO - ML Training & Testing') {
+            agent { label 'gpu-node' }
+            when {
+                anyOf {
+                    branch 'main'
+                    branch 'develop'
+                    changeset "src/ai/**"
+                    changeset "models/**"
+                }
+            }
+            
+            steps {
+                script {
+                    // Setup ML environment
+                    sh '''
+                        echo "=== Setting up ML Environment ==="
+                        
+                        # Create virtual environment
+                        python3 -m venv ml-env
+                        source ml-env/bin/activate
+                        
+                        # Install ML dependencies
+                        pip install --upgrade pip
+                        pip install torch==${PYTORCH_VERSION} torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
+                        pip install tensorflow==${TENSORFLOW_VERSION}
+                        pip install transformers==${TRANSFORMERS_VERSION}
+                        pip install deepspeed accelerate
+                        pip install datasets wandb
+                        pip install -r requirements.txt
+                        
+                        echo "=== ML Environment Ready ==="
+                        python -c "import torch; print(f'PyTorch: {torch.__version__}')"
+                        python -c "import tensorflow; print(f'TensorFlow: {tensorflow.__version__}')"
+                        python -c "import transformers; print(f'Transformers: {transformers.__version__}')"
+                        python -c "import torch; print(f'CUDA Available: {torch.cuda.is_available()}')"
+                    '''
+                }
+                
+                parallel {
+                    stage('🔬 Unit Tests - ML Components') {
+                        steps {
+                            sh '''
+                                source ml-env/bin/activate
+                                
+                                # Test transformer decoder
+                                python -m pytest tests/test_transformer_decoder.py -v --junitxml=test-results/unit/transformer-tests.xml
+                                
+                                # Test prompt engineering layer  
+                                python -m pytest tests/test_prompt_engineering.py -v --junitxml=test-results/unit/prompt-tests.xml
+                                
+                                # Test AI bridge
+                                python -m pytest tests/test_ai_bridge.py -v --junitxml=test-results/unit/bridge-tests.xml
+                                
+                                # Coverage report
+                                coverage run -m pytest tests/ai/
+                                coverage xml -o test-results/unit/coverage-ai.xml
+                            '''
+                        }
+                    }
+                    
+                    stage('🚂 Model Training Pipeline') {
+                        steps {
+                            sh '''
+                                source ml-env/bin/activate
+                                
+                                echo "=== Starting Model Training Pipeline ==="
+                                
+                                # Small-scale training for CI
+                                python src/ai/train_model.py \
+                                    --model-name "gpt2" \
+                                    --dataset "sample" \
+                                    --epochs 1 \
+                                    --batch-size 2 \
+                                    --max-length 128 \
+                                    --output-dir artifacts/models/ci-model \
+                                    --logging-dir artifacts/models/logs \
+                                    --save-strategy "epoch" \
+                                    --evaluation-strategy "epoch" \
+                                    --load-best-model-at-end \
+                                    --metric-for-best-model "eval_loss" \
+                                    --greater-is-better False \
+                                    --report-to "none"
+                                
+                                echo "=== Model Training Complete ==="
+                                
+                                # Model validation
+                                python src/ai/validate_model.py \
+                                    --model-path artifacts/models/ci-model \
+                                    --output artifacts/models/validation-report.json
+                                
+                                # Model optimization (quantization, pruning)
+                                python src/ai/optimize_model.py \
+                                    --model-path artifacts/models/ci-model \
+                                    --output artifacts/models/optimized-model \
+                                    --techniques "quantization,pruning"
+                            '''
+                        }
+                    }
+                    
+                    stage('🔧 LoRA/QLoRA Fine-tuning') {
+                        steps {
+                            sh '''
+                                source ml-env/bin/activate
+                                
+                                echo "=== PEFT Fine-tuning with LoRA ==="
+                                
+                                python src/ai/finetune_peft.py \
+                                    --base-model "microsoft/DialoGPT-medium" \
+                                    --dataset "conversational" \
+                                    --peft-method "lora" \
+                                    --lora-r 16 \
+                                    --lora-alpha 32 \
+                                    --lora-dropout 0.1 \
+                                    --epochs 1 \
+                                    --batch-size 2 \
+                                    --output-dir artifacts/models/lora-adapter \
+                                    --save-adapter-only
+                                
+                                echo "=== LoRA Adapter Training Complete ==="
+                                
+                                # Test adapter loading
+                                python -c "
+                                from peft import PeftModel, PeftConfig
+                                config = PeftConfig.from_pretrained('artifacts/models/lora-adapter')
+                                print(f'LoRA config: {config}')
+                                "
+                            '''
+                        }
+                    }
+                }
+                
+                // Archive ML artifacts
+                archiveArtifacts artifacts: 'artifacts/models/**/*', fingerprint: true
+                publishTestResults testResultsPattern: 'test-results/unit/*.xml'
+            }
+        }
+        
+        stage('🐳 Container Build & Registry Push') {
+            parallel {
+                stage('🔧 FastAPI Serving Container') {
+                    agent { label 'docker' }
+                    steps {
+                        script {
+                            def imageName = "${DOCKER_REGISTRY}/${PROJECT_NAME}/fastapi-serving"
+                            def imageTag = "${env.BUILD_NUMBER}-${env.GIT_COMMIT_SHORT}"
+                            
+                            sh """
+                                echo "=== Building FastAPI Serving Container ==="
+                                
+                                # Build multi-stage container
+                                docker build \
+                                    -f docker/Dockerfile.fastapi-serving \
+                                    -t ${imageName}:${imageTag} \
+                                    -t ${imageName}:latest \
+                                    --build-arg PYTORCH_VERSION=${PYTORCH_VERSION} \
+                                    --build-arg TENSORFLOW_VERSION=${TENSORFLOW_VERSION} \
+                                    --build-arg TRANSFORMERS_VERSION=${TRANSFORMERS_VERSION} \
+                                    --target final \
+                                    .
+                                
+                                # Security scan
+                                trivy image --format json --output test-results/security/trivy-fastapi.json ${imageName}:${imageTag} || true
+                                
+                                # Push to registry
+                                docker push ${imageName}:${imageTag}
+                                docker push ${imageName}:latest
+                                
+                                echo "=== FastAPI Container Build Complete ==="
+                                echo "Image: ${imageName}:${imageTag}" > artifacts/docker/fastapi-image.txt
+                            """
+                        }
+                    }
+                }
+                
+                stage('🏎️ Triton Inference Container') {
+                    agent { label 'docker' }
+                    steps {
+                        script {
+                            def imageName = "${DOCKER_REGISTRY}/${PROJECT_NAME}/triton-inference"
+                            def imageTag = "${env.BUILD_NUMBER}-${env.GIT_COMMIT_SHORT}"
+                            
+                            sh """
+                                echo "=== Building Triton Inference Container ==="
+                                
+                                docker build \
+                                    -f docker/Dockerfile.triton-inference \
+                                    -t ${imageName}:${imageTag} \
+                                    -t ${imageName}:latest \
+                                    .
+                                
+                                # Security scan
+                                trivy image --format json --output test-results/security/trivy-triton.json ${imageName}:${imageTag} || true
+                                
+                                # Push to registry
+                                docker push ${imageName}:${imageTag}
+                                docker push ${imageName}:latest
+                                
+                                echo "=== Triton Container Build Complete ==="
+                                echo "Image: ${imageName}:${imageTag}" > artifacts/docker/triton-image.txt
+                            """
+                        }
+                    }
+                }
+                
+                stage('🌐 Frontend Assets') {
+                    agent { label 'node' }
+                    steps {
+                        sh '''
+                            echo "=== Building Frontend Assets ==="
+                            
+                            cd frontend/nextjs
+                            npm ci
+                            
+                            # Build optimized assets
+                            npm run build:css
+                            npm run build:js
+                            
+                            # Run frontend tests
+                            npm test -- --coverage --watchAll=false --testResultsProcessor=jest-junit
+                            
+                            # Bundle analysis
+                            npm run analyze > ../../test-results/performance/bundle-analysis.txt
+                            
+                            # Copy assets to artifacts
+                            cp -r dist/ ../../artifacts/frontend/
+                            
+                            echo "=== Frontend Build Complete ==="
+                        '''
+                        
+                        publishTestResults testResultsPattern: 'frontend/nextjs/junit.xml'
+                        publishHTML([
+                            allowMissing: false,
+                            alwaysLinkToLastBuild: true,
+                            keepAll: true,
+                            reportDir: 'frontend/nextjs/coverage/lcov-report',
+                            reportFiles: 'index.html',
+                            reportName: 'Frontend Coverage Report'
+                        ])
+                    }
+                }
+            }
+        }
+        
+        stage('🔍 Integration & Performance Testing') {
+            parallel {
+                stage('🔗 Integration Tests') {
+                    agent { label 'test' }
+                    steps {
+                        sh '''
+                            echo "=== Running Integration Tests ==="
+                            
+                            # Start test environment with docker-compose
+                            docker-compose -f docker-compose.test.yml up -d
+                            
+                            # Wait for services to be ready
+                            sleep 30
+                            
+                            # Run integration tests
+                            python -m pytest tests/integration/ -v \
+                                --junitxml=test-results/integration/integration-tests.xml \
+                                --html=test-results/integration/integration-report.html
+                            
+                            # API tests
+                            newman run tests/postman/secure-chat-api.json \
+                                --environment tests/postman/test-environment.json \
+                                --reporters junit,htmlextra \
+                                --reporter-junit-export test-results/integration/api-tests.xml \
+                                --reporter-htmlextra-export test-results/integration/api-report.html
+                            
+                            # Cleanup
+                            docker-compose -f docker-compose.test.yml down
+                        '''
+                        
+                        publishTestResults testResultsPattern: 'test-results/integration/*.xml'
+                    }
+                }
+                
+                stage('⚡ Performance Testing') {
+                    agent { label 'performance' }
+                    steps {
+                        sh '''
+                            echo "=== Running Performance Tests ==="
+                            
+                            # Load testing with K6
+                            k6 run --out json=test-results/performance/load-test.json tests/performance/load-test.js
+                            
+                            # Stress testing
+                            k6 run --out json=test-results/performance/stress-test.json tests/performance/stress-test.js
+                            
+                            # ML model performance
+                            python tests/performance/model_benchmark.py \
+                                --model-path artifacts/models/ci-model \
+                                --output test-results/performance/model-benchmark.json
+                            
+                            # Frontend performance with Lighthouse
+                            lighthouse http://localhost:3000 \
+                                --output json \
+                                --output-path test-results/performance/lighthouse-report.json \
+                                --chrome-flags="--headless"
+                        '''
+                        
+                        script {
+                            // Performance threshold validation
+                            def performanceData = readJSON file: 'test-results/performance/lighthouse-report.json'
+                            def performanceScore = performanceData.categories.performance.score * 100
+                            
+                            if (performanceScore < 80) {
+                                unstable("Performance score ${performanceScore} below threshold of 80")
+                            }
+                        }
+                    }
+                }
+                
+                stage('🛡️ Security Testing') {
+                    agent { label 'security' }
+                    steps {
+                        sh '''
+                            echo "=== Running Security Tests ==="
+                            
+                            # DAST with OWASP ZAP
+                            docker run -v $(pwd):/zap/wrk/:rw \
+                                -t owasp/zap2docker-stable zap-baseline.py \
+                                -t http://localhost:3000 \
+                                -J test-results/security/zap-report.json || true
+                            
+                            # API security testing
+                            python tests/security/api_security_tests.py \
+                                --target http://localhost:8000 \
+                                --output test-results/security/api-security.json
+                            
+                            # Infrastructure security
+                            docker run --rm -v $(pwd):/app \
+                                bridgecrew/checkov -f /app/infrastructure/terraform/ \
+                                --output json > test-results/security/checkov-report.json || true
+                        '''
+                    }
+                }
+            }
+        }
+        
+        stage('📦 DELIVERY SILO - Helm Charts & Deployment Prep') {
+            agent { label 'kubernetes' }
+            steps {
+                script {
+                    sh '''
+                        echo "=== Preparing Helm Charts ==="
+                        
+                        # Update Helm chart values with new image tags
+                        IMAGE_TAG="${BUILD_NUMBER}-${GIT_COMMIT_SHORT}"
+                        
+                        # Update values files
+                        sed -i "s/tag: .*/tag: ${IMAGE_TAG}/" infrastructure/helm/secure-chat-ai/values.yaml
+                        sed -i "s/tag: .*/tag: ${IMAGE_TAG}/" infrastructure/helm/secure-chat-ai/values-staging.yaml
+                        sed -i "s/tag: .*/tag: ${IMAGE_TAG}/" infrastructure/helm/secure-chat-ai/values-production.yaml
+                        
+                        # Lint Helm charts
+                        helm lint infrastructure/helm/secure-chat-ai/
+                        
+                        # Template validation
+                        helm template secure-chat-ai infrastructure/helm/secure-chat-ai/ \
+                            --values infrastructure/helm/secure-chat-ai/values.yaml \
+                            --output-dir artifacts/charts/templates/
+                        
+                        # Package charts
+                        helm package infrastructure/helm/secure-chat-ai/ \
+                            --destination artifacts/charts/ \
+                            --app-version ${IMAGE_TAG}
+                        
+                        echo "=== Helm Charts Ready ==="
+                    '''
+                    
+                    // Validate Kubernetes manifests
+                    sh '''
+                        echo "=== Validating Kubernetes Manifests ==="
+                        
+                        # Kubeval validation
+                        find k8s/ -name "*.yaml" -exec kubeval {} \;
+                        
+                        # Kustomize validation
+                        kustomize build k8s/overlays/${DEPLOY_ENVIRONMENT}/ > artifacts/charts/final-manifests.yaml
+                        
+                        # Security policy validation
+                        opa test security/policies/opa/ --verbose
+                    '''
+                }
+                
+                archiveArtifacts artifacts: 'artifacts/charts/**/*', fingerprint: true
+            }
+        }
+        
+        stage('🚀 Deployment Strategy') {
+            when {
+                anyOf {
+                    branch 'main'
+                    branch 'develop'
+                }
+            }
+            
+            steps {
+                script {
+                    if (env.DEPLOY_STRATEGY == 'blue-green') {
+                        deployBlueGreen()
+                    } else if (env.DEPLOY_STRATEGY == 'rolling') {
+                        deployRolling()
+                    } else {
+                        deployRecreate()
+                    }
+                }
+            }
+        }
+        
+        stage('🛡️ SECURITY SILO - Post-Deployment Validation') {
+            parallel {
+                stage('🔍 Runtime Security Monitoring') {
+                    agent { label 'security' }
+                    steps {
+                        sh '''
+                            echo "=== Setting up Runtime Security Monitoring ==="
+                            
+                            # Deploy Falco rules
+                            kubectl apply -f security/falco-rules.yaml
+                            
+                            # Deploy OPA policies
+                            kubectl apply -f security/policies/opa/
+                            
+                            # Verify security policies
+                            opa test security/policies/opa/ --verbose
+                            
+                            # Network policy validation
+                            kubectl apply -f k8s/network-policies/ --dry-run=client
+                        '''
+                    }
+                }
+                
+                stage('📊 Monitoring & Alerting Setup') {
+                    agent { label 'monitoring' }
+                    steps {
+                        sh '''
+                            echo "=== Setting up Monitoring Stack ==="
+                            
+                            # Deploy Prometheus
+                            helm upgrade --install prometheus prometheus-community/kube-prometheus-stack \
+                                --namespace monitoring \
+                                --create-namespace \
+                                --values monitoring/prometheus-values.yaml
+                            
+                            # Deploy Grafana dashboards
+                            kubectl apply -f monitoring/grafana/dashboards/
+                            
+                            # Deploy ELK stack
+                            helm upgrade --install elasticsearch elastic/elasticsearch \
+                                --namespace logging \
+                                --create-namespace \
+                                --values monitoring/elasticsearch-values.yaml
+                            
+                            helm upgrade --install kibana elastic/kibana \
+                                --namespace logging \
+                                --values monitoring/kibana-values.yaml
+                            
+                            # Deploy Fluent Bit
+                            helm upgrade --install fluent-bit fluent/fluent-bit \
+                                --namespace logging \
+                                --values monitoring/fluent-bit-values.yaml
+                        '''
+                    }
+                }
+                
+                stage('🔐 Compliance & Audit') {
+                    agent { label 'compliance' }
+                    steps {
+                        sh '''
+                            echo "=== Running Compliance Checks ==="
+                            
+                            # CIS Kubernetes benchmark
+                            kube-bench run --targets node,policies,managedservices \
+                                --json > test-results/security/cis-benchmark.json
+                            
+                            # PCI DSS compliance scan
+                            python scripts/compliance/pci_dss_scan.py \
+                                --namespace ${PROJECT_NAME} \
+                                --output test-results/security/pci-dss-report.json
+                            
+                            # GDPR compliance validation
+                            python scripts/compliance/gdpr_validation.py \
+                                --output test-results/security/gdpr-report.json
+                            
+                            # Generate compliance report
+                            python scripts/compliance/generate_report.py \
+                                --input test-results/security/ \
+                                --output artifacts/reports/compliance-report.pdf
+                        '''
+                    }
+                }
+            }
+        }
+        
+        stage('✅ Health Checks & Smoke Tests') {
+            steps {
+                script {
+                    sh '''
+                        echo "=== Running Post-Deployment Health Checks ==="
+                        
+                        # Wait for deployment to be ready
+                        kubectl rollout status deployment/secure-chat-ai -n ${PROJECT_NAME} --timeout=300s
+                        
+                        # Health endpoint checks
+                        python tests/smoke/health_checks.py \
+                            --namespace ${PROJECT_NAME} \
+                            --output test-results/smoke/health-report.json
+                        
+                        # Basic functionality tests
+                        python tests/smoke/basic_functionality.py \
+                            --base-url "https://${PROJECT_NAME}.${DEPLOY_ENVIRONMENT}.your-domain.com" \
+                            --output test-results/smoke/functionality-report.json
+                        
+                        # ML model serving tests
+                        python tests/smoke/model_serving_tests.py \
+                            --model-endpoint "https://api.${PROJECT_NAME}.${DEPLOY_ENVIRONMENT}.your-domain.com" \
+                            --output test-results/smoke/model-serving-report.json
+                    '''
+                    
+                    publishTestResults testResultsPattern: 'test-results/smoke/*.xml'
+                }
+            }
+        }
+    }
+    
+    post {
+        always {
+            script {
+                // Collect all artifacts and reports
+                archiveArtifacts artifacts: 'test-results/**/*', allowEmptyArchive: true
+                archiveArtifacts artifacts: 'artifacts/**/*', allowEmptyArchive: true
+                
+                // Publish comprehensive test results
+                publishTestResults testResultsPattern: 'test-results/**/*.xml'
+                
+                // Security reports
+                publishHTML([
+                    allowMissing: true,
+                    alwaysLinkToLastBuild: true,
+                    keepAll: true,
+                    reportDir: 'test-results/security',
+                    reportFiles: '*.html',
+                    reportName: 'Security Analysis Report'
+                ])
+                
+                // Performance reports
+                publishHTML([
+                    allowMissing: true,
+                    alwaysLinkToLastBuild: true,
+                    keepAll: true,
+                    reportDir: 'test-results/performance',
+                    reportFiles: '*.html',
+                    reportName: 'Performance Analysis Report'
+                ])
+                
+                // Cleanup
+                sh '''
+                    # Clean up test containers
+                    docker container prune -f
+                    
+                    # Clean up ML environment
+                    rm -rf ml-env/
+                    
+                    # Clean up temporary files
+                    find . -name "*.pyc" -delete
+                    find . -name "__pycache__" -type d -exec rm -rf {} + || true
+                '''
+            }
+        }
+        
+        success {
+            script {
+                slackSend(
+                    channel: '#ci-cd',
+                    color: '#36a64f',
+                    message: """
+                        ✅ *Pipeline SUCCESS* - ${env.PROJECT_NAME}
+                        🔸 *Branch:* ${env.BRANCH_NAME}
+                        🔸 *Environment:* ${env.DEPLOY_ENVIRONMENT}
+                        🔸 *Build:* ${env.BUILD_NUMBER}
+                        🔸 *Commit:* ${env.GIT_COMMIT_SHORT}
+                        🔸 *Duration:* ${currentBuild.durationString}
+                        
+                        📊 *Reports:*
+                        • [Security Analysis](${env.BUILD_URL}Security_Analysis_Report/)
+                        • [Performance Analysis](${env.BUILD_URL}Performance_Analysis_Report/)
+                        • [Test Results](${env.BUILD_URL}testReport/)
+                    """
+                )
+                
+                // Update deployment status
+                if (env.DEPLOY_ENVIRONMENT == 'production') {
+                    sh '''
+                        # Update production status
+                        echo "Production deployment successful at $(date)" > deployment-status.txt
+                        
+                        # Notify stakeholders
+                        python scripts/notifications/production_deployment.py \
+                            --version ${BUILD_NUMBER}-${GIT_COMMIT_SHORT} \
+                            --environment ${DEPLOY_ENVIRONMENT}
+                    '''
+                }
+            }
+        }
+        
+        failure {
+            script {
+                slackSend(
+                    channel: '#ci-cd',
+                    color: '#ff0000',
+                    message: """
+                        ❌ *Pipeline FAILED* - ${env.PROJECT_NAME}
+                        🔸 *Branch:* ${env.BRANCH_NAME}
+                        🔸 *Environment:* ${env.DEPLOY_ENVIRONMENT}
+                        🔸 *Build:* ${env.BUILD_NUMBER}
+                        🔸 *Commit:* ${env.GIT_COMMIT_SHORT}
+                        🔸 *Duration:* ${currentBuild.durationString}
+                        
+                        📋 *Check:* [Build Logs](${env.BUILD_URL}console)
+                        🚨 *Action Required:* Review failed stages and fix issues
+                    """
+                )
+                
+                // Collect failure diagnostics
+                sh '''
+                    echo "=== Collecting Failure Diagnostics ==="
+                    
+                    # Kubernetes logs
+                    kubectl logs -l app=${PROJECT_NAME} -n ${PROJECT_NAME} --tail=100 > artifacts/reports/k8s-logs.txt || true
+                    
+                    # System resources
+                    kubectl top nodes > artifacts/reports/node-resources.txt || true
+                    kubectl top pods -A > artifacts/reports/pod-resources.txt || true
+                    
+                    # Events
+                    kubectl get events -A --sort-by='.lastTimestamp' > artifacts/reports/k8s-events.txt || true
+                '''
+            }
+        }
+        
+        unstable {
+            script {
+                slackSend(
+                    channel: '#ci-cd',
+                    color: '#ffaa00',
+                    message: """
+                        ⚠️ *Pipeline UNSTABLE* - ${env.PROJECT_NAME}
+                        🔸 *Branch:* ${env.BRANCH_NAME}
+                        🔸 *Environment:* ${env.DEPLOY_ENVIRONMENT}
+                        🔸 *Build:* ${env.BUILD_NUMBER}
+                        🔸 *Issues:* Quality gates or performance thresholds not met
+                        
+                        📋 *Review:* [Build Details](${env.BUILD_URL})
+                    """
+                )
+            }
+        }
+    }
+}
+
+// Deployment Strategy Functions
+def deployBlueGreen() {
+    script {
+        sh '''
+            echo "=== Blue-Green Deployment Strategy ==="
+            
+            # Get current deployment color
+            CURRENT_COLOR=$(kubectl get service ${PROJECT_NAME} -n ${PROJECT_NAME} -o jsonpath='{.spec.selector.color}' || echo "blue")
+            NEW_COLOR=$([ "$CURRENT_COLOR" = "blue" ] && echo "green" || echo "blue")
+            
+            echo "Current color: $CURRENT_COLOR"
+            echo "Deploying to: $NEW_COLOR"
+            
+            # Deploy to new color
+            helm upgrade --install ${PROJECT_NAME}-${NEW_COLOR} infrastructure/helm/secure-chat-ai/ \
+                --namespace ${PROJECT_NAME} \
+                --create-namespace \
+                --set image.tag=${BUILD_NUMBER}-${GIT_COMMIT_SHORT} \
+                --set deployment.color=${NEW_COLOR} \
+                --set replicaCount=3 \
+                --wait --timeout=10m
+            
+            # Health check new deployment
+            kubectl wait --for=condition=ready pod -l app=${PROJECT_NAME},color=${NEW_COLOR} -n ${PROJECT_NAME} --timeout=300s
+            
+            # Run smoke tests on new deployment
+            python tests/smoke/blue_green_validation.py \
+                --color ${NEW_COLOR} \
+                --namespace ${PROJECT_NAME}
+            
+            # Switch traffic if tests pass
+            kubectl patch service ${PROJECT_NAME} -n ${PROJECT_NAME} -p '{"spec":{"selector":{"color":"'${NEW_COLOR}'"}}}'
+            
+            echo "Traffic switched to $NEW_COLOR"
+            
+            # Keep old deployment for rollback (can be cleaned up later)
+            echo "Blue-Green deployment completed successfully"
+        '''
+    }
+}
+
+def deployRolling() {
+    script {
+        sh '''
+            echo "=== Rolling Deployment Strategy ==="
+            
+            helm upgrade --install ${PROJECT_NAME} infrastructure/helm/secure-chat-ai/ \
+                --namespace ${PROJECT_NAME} \
+                --create-namespace \
+                --set image.tag=${BUILD_NUMBER}-${GIT_COMMIT_SHORT} \
+                --set deployment.strategy.type=RollingUpdate \
+                --set deployment.strategy.rollingUpdate.maxUnavailable=1 \
+                --set deployment.strategy.rollingUpdate.maxSurge=1 \
+                --wait --timeout=15m
+            
+            echo "Rolling deployment completed successfully"
+        '''
+    }
+}
+
+def deployRecreate() {
+    script {
+        sh '''
+            echo "=== Recreate Deployment Strategy ==="
+            
+            helm upgrade --install ${PROJECT_NAME} infrastructure/helm/secure-chat-ai/ \
+                --namespace ${PROJECT_NAME} \
+                --create-namespace \
+                --set image.tag=${BUILD_NUMBER}-${GIT_COMMIT_SHORT} \
+                --set deployment.strategy.type=Recreate \
+                --wait --timeout=10m
+            
+            echo "Recreate deployment completed successfully"
+        '''
+    }
+} 

@@ -1,0 +1,45 @@
+{
+  "notification_system": "Enterprise Alert Management",
+  "channels": [
+    {
+      "name": "slack",
+      "webhook": "https://hooks.slack.com/enterprise",
+      "severity": [
+        "critical",
+        "high"
+      ]
+    },
+    {
+      "name": "email",
+      "recipients": [
+        "ops-team@enterprise.com"
+      ],
+      "severity": [
+        "medium",
+        "low"
+      ]
+    },
+    {
+      "name": "sms",
+      "recipients": [
+        "+1-555-ENTERPRISE"
+      ],
+      "severity": [
+        "critical"
+      ]
+    },
+    {
+      "name": "pagerduty",
+      "integration_key": "enterprise-key",
+      "severity": [
+        "critical",
+        "high"
+      ]
+    }
+  ],
+  "smart_routing": {
+    "business_hours": "08:00-18:00 UTC",
+    "escalation_policy": "15 minutes",
+    "auto_resolution": true
+  }
+}

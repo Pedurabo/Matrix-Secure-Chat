@@ -1,0 +1,649 @@
+/*
+⚛️ QUANTUM EFFECTS CSS
+Advanced Quantum Computing Visualizations & Particle Systems
+Phase 6: UI/UX Enhancement - Quantum Computing Interface
+*/
+
+:root {
+    /* Quantum Color Palette */
+    --quantum-blue: #4facfe;
+    --quantum-cyan: #00f2fe;
+    --quantum-purple: #667eea;
+    --quantum-violet: #764ba2;
+    --quantum-pink: #f093fb;
+    --quantum-orange: #f5576c;
+    --quantum-green: #43e97b;
+    --quantum-teal: #38f9d7;
+    
+    /* Quantum Gradients */
+    --quantum-gradient-1: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    --quantum-gradient-2: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    --quantum-gradient-3: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    --quantum-gradient-4: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+    --quantum-gradient-rainbow: linear-gradient(45deg, 
+        #4facfe 0%, #00f2fe 20%, #43e97b 40%, 
+        #38f9d7 60%, #f093fb 80%, #f5576c 100%);
+    
+    /* Quantum Animation Timings */
+    --quantum-speed-ultra: 0.5s;
+    --quantum-speed-fast: 1s;
+    --quantum-speed-normal: 2s;
+    --quantum-speed-slow: 4s;
+    --quantum-speed-ultra-slow: 8s;
+}
+
+/* Quantum Particle System - Non-interfering */
+.quantum-particles {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: -10;
+    overflow: hidden;
+}
+
+.quantum-particle {
+    position: absolute;
+    width: 4px;
+    height: 4px;
+    background: var(--quantum-blue);
+    border-radius: 50%;
+    box-shadow: 0 0 10px currentColor;
+    animation: quantum-float var(--quantum-speed-slow) ease-in-out infinite;
+}
+
+.quantum-particle:nth-child(2n) {
+    background: var(--quantum-cyan);
+    animation-duration: var(--quantum-speed-normal);
+    animation-delay: -1s;
+}
+
+.quantum-particle:nth-child(3n) {
+    background: var(--quantum-purple);
+    animation-duration: var(--quantum-speed-slow);
+    animation-delay: -2s;
+}
+
+.quantum-particle:nth-child(4n) {
+    background: var(--quantum-green);
+    animation-duration: var(--quantum-speed-fast);
+    animation-delay: -3s;
+}
+
+.quantum-particle:nth-child(5n) {
+    background: var(--quantum-pink);
+    animation-duration: var(--quantum-speed-ultra-slow);
+    animation-delay: -4s;
+}
+
+@keyframes quantum-float {
+    0%, 100% {
+        transform: translateY(0) translateX(0) rotate(0deg);
+        opacity: 0.7;
+    }
+    25% {
+        transform: translateY(-20px) translateX(10px) rotate(90deg);
+        opacity: 1;
+    }
+    50% {
+        transform: translateY(-10px) translateX(-15px) rotate(180deg);
+        opacity: 0.5;
+    }
+    75% {
+        transform: translateY(-30px) translateX(5px) rotate(270deg);
+        opacity: 0.8;
+    }
+}
+
+/* Quantum Wave Effect */
+.quantum-wave {
+    position: relative;
+    overflow: hidden;
+}
+
+.quantum-wave::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg,
+        transparent,
+        rgba(79, 172, 254, 0.3),
+        rgba(0, 242, 254, 0.3),
+        transparent);
+    animation: quantum-wave-animation var(--quantum-speed-normal) ease-in-out infinite;
+}
+
+@keyframes quantum-wave-animation {
+    0% { left: -100%; }
+    100% { left: 100%; }
+}
+
+/* Quantum Circuit Visualization */
+.quantum-circuit {
+    position: relative;
+    background: radial-gradient(circle at center,
+        rgba(79, 172, 254, 0.1) 0%,
+        rgba(0, 242, 254, 0.05) 50%,
+        transparent 100%);
+    border: 1px solid rgba(79, 172, 254, 0.3);
+    border-radius: 12px;
+    padding: 20px;
+    overflow: hidden;
+}
+
+.quantum-circuit::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--quantum-gradient-1);
+    animation: quantum-pulse-line var(--quantum-speed-normal) ease-in-out infinite;
+}
+
+@keyframes quantum-pulse-line {
+    0%, 100% { opacity: 0.3; transform: scaleX(1); }
+    50% { opacity: 1; transform: scaleX(1.1); }
+}
+
+.quantum-qubit {
+    position: relative;
+    display: inline-block;
+    width: 30px;
+    height: 30px;
+    border: 2px solid var(--quantum-blue);
+    border-radius: 50%;
+    margin: 0 20px;
+    background: radial-gradient(circle,
+        rgba(79, 172, 254, 0.3) 0%,
+        transparent 70%);
+    animation: quantum-qubit-spin var(--quantum-speed-fast) linear infinite;
+}
+
+@keyframes quantum-qubit-spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.quantum-qubit::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 10px;
+    height: 10px;
+    background: var(--quantum-cyan);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 10px var(--quantum-cyan);
+    animation: quantum-qubit-pulse var(--quantum-speed-normal) ease-in-out infinite;
+}
+
+@keyframes quantum-qubit-pulse {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); }
+    50% { transform: translate(-50%, -50%) scale(1.3); }
+}
+
+/* Quantum Entanglement Effect */
+.quantum-entangled {
+    position: relative;
+}
+
+.quantum-entangled::before,
+.quantum-entangled::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 100px;
+    height: 2px;
+    background: var(--quantum-gradient-4);
+    animation: quantum-entangle var(--quantum-speed-normal) ease-in-out infinite;
+}
+
+.quantum-entangled::before {
+    left: -50px;
+    transform: translateY(-50%) rotate(45deg);
+}
+
+.quantum-entangled::after {
+    right: -50px;
+    transform: translateY(-50%) rotate(-45deg);
+    animation-delay: -1s;
+}
+
+@keyframes quantum-entangle {
+    0%, 100% { opacity: 0.3; transform: translateY(-50%) rotate(45deg) scale(1); }
+    50% { opacity: 1; transform: translateY(-50%) rotate(45deg) scale(1.2); }
+}
+
+/* Quantum Superposition Effect */
+.quantum-superposition {
+    position: relative;
+    animation: quantum-superposition-shift var(--quantum-speed-slow) ease-in-out infinite;
+}
+
+@keyframes quantum-superposition-shift {
+    0%, 100% { 
+        filter: hue-rotate(0deg) blur(0px);
+        transform: translateX(0);
+    }
+    25% { 
+        filter: hue-rotate(90deg) blur(1px);
+        transform: translateX(2px);
+    }
+    50% { 
+        filter: hue-rotate(180deg) blur(0px);
+        transform: translateX(-2px);
+    }
+    75% { 
+        filter: hue-rotate(270deg) blur(1px);
+        transform: translateX(1px);
+    }
+}
+
+/* Quantum Interference Pattern */
+.quantum-interference {
+    position: relative;
+    background: 
+        repeating-linear-gradient(45deg,
+            transparent,
+            transparent 10px,
+            rgba(79, 172, 254, 0.1) 10px,
+            rgba(79, 172, 254, 0.1) 20px),
+        repeating-linear-gradient(-45deg,
+            transparent,
+            transparent 10px,
+            rgba(0, 242, 254, 0.1) 10px,
+            rgba(0, 242, 254, 0.1) 20px);
+    animation: quantum-interference-move var(--quantum-speed-ultra-slow) linear infinite;
+}
+
+@keyframes quantum-interference-move {
+    0% { background-position: 0 0, 0 0; }
+    100% { background-position: 40px 40px, -40px 40px; }
+}
+
+/* Quantum Tunnel Effect */
+.quantum-tunnel {
+    position: relative;
+    border-radius: 20px;
+    background: var(--quantum-gradient-2);
+    overflow: hidden;
+}
+
+.quantum-tunnel::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: 
+        radial-gradient(ellipse at center,
+            transparent 30%,
+            rgba(0, 0, 0, 0.8) 70%);
+    animation: quantum-tunnel-spin var(--quantum-speed-slow) linear infinite;
+}
+
+@keyframes quantum-tunnel-spin {
+    0% { transform: rotate(0deg) scale(1); }
+    100% { transform: rotate(360deg) scale(1.1); }
+}
+
+/* Quantum Field Effect */
+.quantum-field {
+    position: relative;
+    background: 
+        radial-gradient(circle at 20% 30%, rgba(79, 172, 254, 0.3) 0%, transparent 50%),
+        radial-gradient(circle at 70% 60%, rgba(0, 242, 254, 0.3) 0%, transparent 50%),
+        radial-gradient(circle at 40% 80%, rgba(67, 233, 123, 0.3) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(240, 147, 251, 0.3) 0%, transparent 50%);
+    animation: quantum-field-shift var(--quantum-speed-ultra-slow) ease-in-out infinite;
+}
+
+@keyframes quantum-field-shift {
+    0%, 100% { 
+        background-position: 0% 0%, 100% 100%, 50% 100%, 100% 0%;
+    }
+    50% { 
+        background-position: 100% 50%, 0% 50%, 50% 0%, 0% 100%;
+    }
+}
+
+/* Quantum Computing UI Components */
+.quantum-card {
+    background: rgba(0, 0, 0, 0.8);
+    border: 1px solid rgba(79, 172, 254, 0.5);
+    border-radius: 12px;
+    padding: 20px;
+    backdrop-filter: blur(10px);
+    position: relative;
+    overflow: hidden;
+}
+
+.quantum-card::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: conic-gradient(
+        from 0deg,
+        transparent,
+        rgba(79, 172, 254, 0.3),
+        transparent
+    );
+    animation: quantum-card-rotate var(--quantum-speed-slow) linear infinite;
+    opacity: 0.5;
+}
+
+@keyframes quantum-card-rotate {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.quantum-card:hover {
+    border-color: rgba(79, 172, 254, 0.8);
+    box-shadow: 0 0 30px rgba(79, 172, 254, 0.3);
+}
+
+/* Quantum Button */
+.quantum-btn {
+    background: var(--quantum-gradient-1);
+    border: none;
+    padding: 12px 24px;
+    border-radius: 8px;
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+}
+
+.quantum-btn::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    transition: all 0.5s ease;
+}
+
+.quantum-btn:hover::before {
+    width: 300px;
+    height: 300px;
+}
+
+.quantum-btn:active {
+    transform: scale(0.98);
+}
+
+/* Quantum Progress Bar */
+.quantum-progress {
+    width: 100%;
+    height: 8px;
+    background: rgba(79, 172, 254, 0.2);
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+}
+
+.quantum-progress-bar {
+    height: 100%;
+    background: var(--quantum-gradient-1);
+    border-radius: 4px;
+    position: relative;
+    transition: width 0.5s ease;
+}
+
+.quantum-progress-bar::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    right: 0;
+    background: linear-gradient(90deg,
+        transparent,
+        rgba(255, 255, 255, 0.5),
+        transparent);
+    animation: quantum-progress-shine var(--quantum-speed-fast) ease-in-out infinite;
+}
+
+@keyframes quantum-progress-shine {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+
+/* Quantum Loading Spinner */
+.quantum-spinner {
+    width: 50px;
+    height: 50px;
+    position: relative;
+    margin: 20px auto;
+}
+
+.quantum-spinner::before,
+.quantum-spinner::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border: 3px solid transparent;
+    border-radius: 50%;
+    animation: quantum-spin-reverse var(--quantum-speed-fast) linear infinite;
+}
+
+.quantum-spinner::before {
+    border-top-color: var(--quantum-blue);
+    border-right-color: var(--quantum-cyan);
+    animation-direction: normal;
+}
+
+.quantum-spinner::after {
+    border-bottom-color: var(--quantum-purple);
+    border-left-color: var(--quantum-green);
+    animation-direction: reverse;
+    animation-duration: calc(var(--quantum-speed-fast) * 1.5);
+}
+
+@keyframes quantum-spin-reverse {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Quantum Text Effects */
+.quantum-text {
+    background: var(--quantum-gradient-rainbow);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: quantum-text-shift var(--quantum-speed-slow) ease-in-out infinite;
+}
+
+@keyframes quantum-text-shift {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+}
+
+.quantum-text-glow {
+    color: var(--quantum-blue);
+    text-shadow: 
+        0 0 5px var(--quantum-blue),
+        0 0 10px var(--quantum-cyan),
+        0 0 15px var(--quantum-purple);
+    animation: quantum-text-glow var(--quantum-speed-normal) ease-in-out infinite alternate;
+}
+
+@keyframes quantum-text-glow {
+    from {
+        text-shadow: 
+            0 0 5px var(--quantum-blue),
+            0 0 10px var(--quantum-cyan),
+            0 0 15px var(--quantum-purple);
+    }
+    to {
+        text-shadow: 
+            0 0 10px var(--quantum-blue),
+            0 0 20px var(--quantum-cyan),
+            0 0 30px var(--quantum-purple),
+            0 0 40px var(--quantum-blue);
+    }
+}
+
+/* Quantum Hologram Effect */
+.quantum-hologram {
+    position: relative;
+    background: 
+        linear-gradient(transparent 50%, rgba(79, 172, 254, 0.1) 50%),
+        var(--quantum-gradient-1);
+    background-size: 100% 4px, 100% 100%;
+    animation: quantum-hologram-flicker var(--quantum-speed-ultra) ease-in-out infinite;
+}
+
+@keyframes quantum-hologram-flicker {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.8; }
+}
+
+/* Quantum Data Stream */
+.quantum-data-stream {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(90deg,
+        transparent 0%,
+        rgba(79, 172, 254, 0.1) 25%,
+        rgba(0, 242, 254, 0.2) 50%,
+        rgba(79, 172, 254, 0.1) 75%,
+        transparent 100%);
+    background-size: 200% 100%;
+    animation: quantum-data-flow var(--quantum-speed-normal) linear infinite;
+}
+
+@keyframes quantum-data-flow {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+}
+
+/* Quantum Energy Orb */
+.quantum-orb {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    background: var(--quantum-gradient-1);
+    position: relative;
+    margin: 20px auto;
+    animation: quantum-orb-pulse var(--quantum-speed-normal) ease-in-out infinite;
+}
+
+@keyframes quantum-orb-pulse {
+    0%, 100% { 
+        transform: scale(1);
+        box-shadow: 0 0 20px rgba(79, 172, 254, 0.5);
+    }
+    50% { 
+        transform: scale(1.1);
+        box-shadow: 0 0 40px rgba(79, 172, 254, 0.8);
+    }
+}
+
+.quantum-orb::before {
+    content: '';
+    position: absolute;
+    top: 20%;
+    left: 20%;
+    width: 60%;
+    height: 60%;
+    background: radial-gradient(circle,
+        rgba(255, 255, 255, 0.8) 0%,
+        rgba(255, 255, 255, 0.2) 50%,
+        transparent 100%);
+    border-radius: 50%;
+    animation: quantum-orb-highlight var(--quantum-speed-fast) ease-in-out infinite;
+}
+
+@keyframes quantum-orb-highlight {
+    0%, 100% { opacity: 0.7; transform: rotate(0deg); }
+    50% { opacity: 1; transform: rotate(180deg); }
+}
+
+/* Quantum Utility Classes */
+.quantum-blur { filter: blur(2px); }
+.quantum-glow { box-shadow: 0 0 20px rgba(79, 172, 254, 0.5); }
+.quantum-rotate { animation: quantum-rotate var(--quantum-speed-normal) linear infinite; }
+
+@keyframes quantum-rotate {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.quantum-fade-in {
+    animation: quantum-fade-in var(--quantum-speed-fast) ease-out;
+}
+
+@keyframes quantum-fade-in {
+    from { opacity: 0; transform: translateY(20px) scale(0.9); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Quantum Responsive Design */
+@media (max-width: 768px) {
+    .quantum-particle {
+        width: 3px;
+        height: 3px;
+    }
+    
+    .quantum-qubit {
+        width: 20px;
+        height: 20px;
+        margin: 0 10px;
+    }
+    
+    .quantum-orb {
+        width: 60px;
+        height: 60px;
+    }
+}
+
+/* Quantum Accessibility */
+@media (prefers-reduced-motion: reduce) {
+    .quantum-particle,
+    .quantum-wave,
+    .quantum-qubit-spin,
+    .quantum-superposition,
+    .quantum-interference,
+    .quantum-rotate {
+        animation: none;
+    }
+    
+    .quantum-card::before,
+    .quantum-field {
+        animation: none;
+    }
+}
+
+/* Quantum Performance Optimization */
+.quantum-particle,
+.quantum-qubit,
+.quantum-orb {
+    will-change: transform, opacity;
+}
+
+.quantum-card::before,
+.quantum-wave::before {
+    will-change: transform;
+} 

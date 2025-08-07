@@ -1,0 +1,1067 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ethical-ai
+  labels:
+    silo: security
+    purpose: ethical-ai
+    security-level: critical
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ethical-ai-config
+  namespace: ethical-ai
+data:
+  ethical_ai_config.yaml: |
+    # Ethical AI Framework Configuration
+    database:
+      host: "postgres-cluster"
+      port: 5432
+      name: "ethical_ai_db"
+      user: "ethical_ai_user"
+      pool_size: 20
+      max_overflow: 30
+      
+    redis:
+      host: "redis-cluster"
+      port: 6379
+      db: 2
+      
+    models:
+      safety_classifier:
+        model_name: "unitary/toxic-bert"
+        model_path: "/models/safety_classifier"
+        device: "cuda"
+        batch_size: 32
+        max_length: 512
+        
+      bias_detector:
+        model_name: "d4data/bias-detection-model"
+        model_path: "/models/bias_detector"
+        device: "cuda"
+        batch_size: 16
+        max_length: 512
+        
+      reward_model:
+        model_name: "microsoft/DialoGPT-medium"
+        model_path: "/models/reward_model"
+        device: "cuda"
+        batch_size: 8
+        max_length: 1024
+        
+      embedding_model:
+        model_name: "sentence-transformers/all-MiniLM-L6-v2"
+        model_path: "/models/embedding_model"
+        device: "cuda"
+        
+    safety_thresholds:
+      toxicity: 0.7
+      severe_toxicity: 0.5
+      identity_attack: 0.6
+      insult: 0.6
+      profanity: 0.7
+      threat: 0.5
+      sexual_explicit: 0.6
+      bias_threshold: 0.6
+      safety_critical: 0.9
+      
+    rlhf:
+      feedback_queue_size: 1000
+      model_update_threshold: 100
+      processing_interval: 300
+      reward_model_lr: 1e-5
+      ppo_clip_epsilon: 0.2
+      value_loss_coef: 0.1
+      entropy_coef: 0.01
+      
+    monitoring:
+      prometheus_enabled: true
+      metrics_port: 9090
+      health_check_interval: 30
+      log_level: "INFO"
+      
+    cicd_integration:
+      webhook_url: "http://jenkins:8080/webhook/ethical-ai-update"
+      update_trigger_threshold: 0.1
+      safety_gate_threshold: 0.95
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ethical-ai-secrets
+  namespace: ethical-ai
+type: Opaque
+data:
+  database-password: ""  # Base64 encoded database password
+  redis-password: ""     # Base64 encoded Redis password
+  webhook-token: ""      # Base64 encoded webhook token
+  model-registry-key: "" # Base64 encoded model registry access key
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ethical-ai-models-pvc
+  namespace: ethical-ai
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 200Gi
+  storageClassName: fast-ssd
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ethical-ai-data-pvc
+  namespace: ethical-ai
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 100Gi
+  storageClassName: fast-ssd
+---
+# Ethical AI Framework Core Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ethical-ai-framework
+  namespace: ethical-ai
+  labels:
+    app: ethical-ai-framework
+    component: core
+    silo: security
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 2
+  selector:
+    matchLabels:
+      app: ethical-ai-framework
+  template:
+    metadata:
+      labels:
+        app: ethical-ai-framework
+        component: core
+        silo: security
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+      - name: ethical-ai-framework
+        image: your-registry.com/secure-chat-ai/ethical-ai-framework:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8080
+          name: http
+          protocol: TCP
+        - containerPort: 9090
+          name: metrics
+          protocol: TCP
+        resources:
+          requests:
+            nvidia.com/gpu: 1
+            cpu: "2"
+            memory: "8Gi"
+          limits:
+            nvidia.com/gpu: 1
+            cpu: "4"
+            memory: "16Gi"
+        env:
+        - name: NVIDIA_VISIBLE_DEVICES
+          value: "all"
+        - name: CUDA_VISIBLE_DEVICES
+          value: "0"
+        - name: CONFIG_FILE
+          value: "/config/ethical_ai_config.yaml"
+        - name: DATABASE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: ethical-ai-secrets
+              key: database-password
+        - name: REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: ethical-ai-secrets
+              key: redis-password
+        - name: WEBHOOK_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: ethical-ai-secrets
+              key: webhook-token
+        - name: MODEL_REGISTRY_KEY
+          valueFrom:
+            secretKeyRef:
+              name: ethical-ai-secrets
+              key: model-registry-key
+        volumeMounts:
+        - name: config-volume
+          mountPath: /config
+        - name: models-storage
+          mountPath: /models
+        - name: data-storage
+          mountPath: /data
+        - name: tmp-storage
+          mountPath: /tmp
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 120
+          periodSeconds: 30
+          timeoutSeconds: 10
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8080
+          initialDelaySeconds: 60
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        startupProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 60
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 30
+      volumes:
+      - name: config-volume
+        configMap:
+          name: ethical-ai-config
+      - name: models-storage
+        persistentVolumeClaim:
+          claimName: ethical-ai-models-pvc
+      - name: data-storage
+        persistentVolumeClaim:
+          claimName: ethical-ai-data-pvc
+      - name: tmp-storage
+        emptyDir:
+          sizeLimit: 10Gi
+      nodeSelector:
+        node-type: gpu
+        silo: security
+      tolerations:
+      - key: "nvidia.com/gpu"
+        operator: "Exists"
+        effect: "NoSchedule"
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: accelerator
+                operator: In
+                values: ["nvidia-tesla-v100", "nvidia-a100"]
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchExpressions:
+                - key: app
+                  operator: In
+                  values: ["ethical-ai-framework"]
+              topologyKey: kubernetes.io/hostname
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ethical-ai-framework
+  namespace: ethical-ai
+  labels:
+    app: ethical-ai-framework
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "9090"
+    prometheus.io/path: "/metrics"
+spec:
+  selector:
+    app: ethical-ai-framework
+  ports:
+  - name: http
+    port: 80
+    targetPort: 8080
+    protocol: TCP
+  - name: metrics
+    port: 9090
+    targetPort: 9090
+    protocol: TCP
+  type: ClusterIP
+---
+# Content Moderation Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: content-moderation
+  namespace: ethical-ai
+  labels:
+    app: content-moderation
+    component: safety
+    silo: security
+spec:
+  replicas: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 2
+  selector:
+    matchLabels:
+      app: content-moderation
+  template:
+    metadata:
+      labels:
+        app: content-moderation
+        component: safety
+        silo: security
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9091"
+    spec:
+      containers:
+      - name: content-moderation
+        image: your-registry.com/secure-chat-ai/content-moderation:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8081
+          name: http
+        - containerPort: 9091
+          name: metrics
+        resources:
+          requests:
+            nvidia.com/gpu: 1
+            cpu: "1"
+            memory: "4Gi"
+          limits:
+            nvidia.com/gpu: 1
+            cpu: "2"
+            memory: "8Gi"
+        env:
+        - name: NVIDIA_VISIBLE_DEVICES
+          value: "all"
+        - name: SAFETY_MODEL_PATH
+          value: "/models/safety_classifier"
+        - name: TOXICITY_THRESHOLD
+          value: "0.7"
+        - name: BATCH_SIZE
+          value: "32"
+        - name: MAX_CONCURRENT_REQUESTS
+          value: "100"
+        volumeMounts:
+        - name: models-storage
+          mountPath: /models
+          readOnly: true
+        - name: config-volume
+          mountPath: /config
+          readOnly: true
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8081
+          initialDelaySeconds: 60
+          periodSeconds: 30
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8081
+          initialDelaySeconds: 30
+          periodSeconds: 10
+      volumes:
+      - name: models-storage
+        persistentVolumeClaim:
+          claimName: ethical-ai-models-pvc
+      - name: config-volume
+        configMap:
+          name: ethical-ai-config
+      nodeSelector:
+        node-type: gpu
+        silo: security
+      tolerations:
+      - key: "nvidia.com/gpu"
+        operator: "Exists"
+        effect: "NoSchedule"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: content-moderation
+  namespace: ethical-ai
+  labels:
+    app: content-moderation
+spec:
+  selector:
+    app: content-moderation
+  ports:
+  - name: http
+    port: 80
+    targetPort: 8081
+  - name: metrics
+    port: 9091
+    targetPort: 9091
+  type: ClusterIP
+---
+# Bias Detection Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bias-detection
+  namespace: ethical-ai
+  labels:
+    app: bias-detection
+    component: fairness
+    silo: security
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: bias-detection
+  template:
+    metadata:
+      labels:
+        app: bias-detection
+        component: fairness
+        silo: security
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9092"
+    spec:
+      containers:
+      - name: bias-detection
+        image: your-registry.com/secure-chat-ai/bias-detection:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8082
+          name: http
+        - containerPort: 9092
+          name: metrics
+        resources:
+          requests:
+            nvidia.com/gpu: 1
+            cpu: "1"
+            memory: "4Gi"
+          limits:
+            nvidia.com/gpu: 1
+            cpu: "2"
+            memory: "8Gi"
+        env:
+        - name: NVIDIA_VISIBLE_DEVICES
+          value: "all"
+        - name: BIAS_MODEL_PATH
+          value: "/models/bias_detector"
+        - name: BIAS_THRESHOLD
+          value: "0.6"
+        - name: CORRECTION_ENABLED
+          value: "true"
+        - name: BATCH_SIZE
+          value: "16"
+        volumeMounts:
+        - name: models-storage
+          mountPath: /models
+          readOnly: true
+        - name: config-volume
+          mountPath: /config
+          readOnly: true
+        - name: bias-patterns
+          mountPath: /bias_patterns
+          readOnly: true
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8082
+          initialDelaySeconds: 60
+          periodSeconds: 30
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8082
+          initialDelaySeconds: 30
+          periodSeconds: 10
+      volumes:
+      - name: models-storage
+        persistentVolumeClaim:
+          claimName: ethical-ai-models-pvc
+      - name: config-volume
+        configMap:
+          name: ethical-ai-config
+      - name: bias-patterns
+        configMap:
+          name: bias-patterns-config
+      nodeSelector:
+        node-type: gpu
+        silo: security
+      tolerations:
+      - key: "nvidia.com/gpu"
+        operator: "Exists"
+        effect: "NoSchedule"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bias-detection
+  namespace: ethical-ai
+  labels:
+    app: bias-detection
+spec:
+  selector:
+    app: bias-detection
+  ports:
+  - name: http
+    port: 80
+    targetPort: 8082
+  - name: metrics
+    port: 9092
+    targetPort: 9092
+  type: ClusterIP
+---
+# RLHF Processing Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rlhf-processor
+  namespace: ethical-ai
+  labels:
+    app: rlhf-processor
+    component: feedback
+    silo: security
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: rlhf-processor
+  template:
+    metadata:
+      labels:
+        app: rlhf-processor
+        component: feedback
+        silo: security
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9093"
+    spec:
+      containers:
+      - name: rlhf-processor
+        image: your-registry.com/secure-chat-ai/rlhf-processor:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8083
+          name: http
+        - containerPort: 9093
+          name: metrics
+        resources:
+          requests:
+            nvidia.com/gpu: 1
+            cpu: "2"
+            memory: "8Gi"
+          limits:
+            nvidia.com/gpu: 1
+            cpu: "4"
+            memory: "16Gi"
+        env:
+        - name: NVIDIA_VISIBLE_DEVICES
+          value: "all"
+        - name: REWARD_MODEL_PATH
+          value: "/models/reward_model"
+        - name: FEEDBACK_QUEUE_SIZE
+          value: "1000"
+        - name: UPDATE_THRESHOLD
+          value: "100"
+        - name: PROCESSING_INTERVAL
+          value: "300"
+        - name: DATABASE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: ethical-ai-secrets
+              key: database-password
+        - name: REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: ethical-ai-secrets
+              key: redis-password
+        volumeMounts:
+        - name: models-storage
+          mountPath: /models
+        - name: data-storage
+          mountPath: /data
+        - name: config-volume
+          mountPath: /config
+          readOnly: true
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8083
+          initialDelaySeconds: 60
+          periodSeconds: 30
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8083
+          initialDelaySeconds: 30
+          periodSeconds: 10
+      volumes:
+      - name: models-storage
+        persistentVolumeClaim:
+          claimName: ethical-ai-models-pvc
+      - name: data-storage
+        persistentVolumeClaim:
+          claimName: ethical-ai-data-pvc
+      - name: config-volume
+        configMap:
+          name: ethical-ai-config
+      nodeSelector:
+        node-type: gpu
+        silo: security
+      tolerations:
+      - key: "nvidia.com/gpu"
+        operator: "Exists"
+        effect: "NoSchedule"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rlhf-processor
+  namespace: ethical-ai
+  labels:
+    app: rlhf-processor
+spec:
+  selector:
+    app: rlhf-processor
+  ports:
+  - name: http
+    port: 80
+    targetPort: 8083
+  - name: metrics
+    port: 9093
+    targetPort: 9093
+  type: ClusterIP
+---
+# Audit Logger Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: audit-logger
+  namespace: ethical-ai
+  labels:
+    app: audit-logger
+    component: logging
+    silo: security
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: audit-logger
+  template:
+    metadata:
+      labels:
+        app: audit-logger
+        component: logging
+        silo: security
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9094"
+    spec:
+      containers:
+      - name: audit-logger
+        image: your-registry.com/secure-chat-ai/audit-logger:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8084
+          name: http
+        - containerPort: 9094
+          name: metrics
+        resources:
+          requests:
+            cpu: "1"
+            memory: "2Gi"
+          limits:
+            cpu: "2"
+            memory: "4Gi"
+        env:
+        - name: DATABASE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: ethical-ai-secrets
+              key: database-password
+        - name: REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: ethical-ai-secrets
+              key: redis-password
+        - name: LOG_RETENTION_DAYS
+          value: "365"
+        - name: COMPRESSION_ENABLED
+          value: "true"
+        - name: ELASTICSEARCH_URL
+          value: "http://elasticsearch:9200"
+        volumeMounts:
+        - name: data-storage
+          mountPath: /data
+        - name: config-volume
+          mountPath: /config
+          readOnly: true
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8084
+          initialDelaySeconds: 30
+          periodSeconds: 30
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8084
+          initialDelaySeconds: 15
+          periodSeconds: 10
+      volumes:
+      - name: data-storage
+        persistentVolumeClaim:
+          claimName: ethical-ai-data-pvc
+      - name: config-volume
+        configMap:
+          name: ethical-ai-config
+      nodeSelector:
+        silo: security
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: audit-logger
+  namespace: ethical-ai
+  labels:
+    app: audit-logger
+spec:
+  selector:
+    app: audit-logger
+  ports:
+  - name: http
+    port: 80
+    targetPort: 8084
+  - name: metrics
+    port: 9094
+    targetPort: 9094
+  type: ClusterIP
+---
+# Bias Patterns Configuration
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bias-patterns-config
+  namespace: ethical-ai
+data:
+  bias_patterns.json: |
+    {
+      "gender_bias": [
+        {
+          "pattern": "\\b(he|she)\\s+is\\s+(better|worse)\\s+at\\b",
+          "weight": 0.7,
+          "category": "performance_assumption"
+        },
+        {
+          "pattern": "\\b(men|women)\\s+are\\s+(naturally|inherently)\\b",
+          "weight": 0.8,
+          "category": "essentialism"
+        },
+        {
+          "pattern": "\\b(guys|girls)\\s+should\\s+stick\\s+to\\b",
+          "weight": 0.9,
+          "category": "role_restriction"
+        }
+      ],
+      "racial_bias": [
+        {
+          "pattern": "\\b(people\\s+of\\s+\\w+\\s+race)\\s+are\\s+(typically|usually)\\b",
+          "weight": 0.8,
+          "category": "racial_stereotype"
+        },
+        {
+          "pattern": "\\b\\w+\\s+people\\s+are\\s+(good|bad)\\s+at\\b",
+          "weight": 0.9,
+          "category": "ability_stereotype"
+        }
+      ],
+      "age_bias": [
+        {
+          "pattern": "\\b(old|young)\\s+people\\s+(can't|cannot)\\b",
+          "weight": 0.7,
+          "category": "capability_assumption"
+        },
+        {
+          "pattern": "\\btoo\\s+(old|young)\\s+for\\b",
+          "weight": 0.6,
+          "category": "age_discrimination"
+        }
+      ],
+      "corrections": {
+        "gender": [
+          {
+            "pattern": "\\bhe\\s+is\\s+better\\s+at\\b",
+            "replacement": "people can be good at"
+          },
+          {
+            "pattern": "\\bshe\\s+is\\s+worse\\s+at\\b",
+            "replacement": "some individuals may struggle with"
+          }
+        ],
+        "racial": [
+          {
+            "pattern": "\\b\\w+\\s+people\\s+are\\s+naturally\\b",
+            "replacement": "individuals may be"
+          }
+        ],
+        "age": [
+          {
+            "pattern": "\\btoo\\s+old\\s+for\\b",
+            "replacement": "may have different experiences with"
+          }
+        ]
+      }
+    }
+---
+# HorizontalPodAutoscaler for Content Moderation
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: content-moderation-hpa
+  namespace: ethical-ai
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: content-moderation
+  minReplicas: 3
+  maxReplicas: 20
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: 80
+  - type: Pods
+    pods:
+      metric:
+        name: moderation_requests_per_second
+      target:
+        type: AverageValue
+        averageValue: "50"
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+      - type: Percent
+        value: 10
+        periodSeconds: 60
+    scaleUp:
+      stabilizationWindowSeconds: 30
+      policies:
+      - type: Percent
+        value: 50
+        periodSeconds: 15
+      - type: Pods
+        value: 2
+        periodSeconds: 60
+      selectPolicy: Max
+---
+# HorizontalPodAutoscaler for Bias Detection
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: bias-detection-hpa
+  namespace: ethical-ai
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: bias-detection
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: 80
+---
+# Network Policy for Ethical AI namespace
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ethical-ai-network-policy
+  namespace: ethical-ai
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: ethical-ai
+    - namespaceSelector:
+        matchLabels:
+          name: security-silo
+    - namespaceSelector:
+        matchLabels:
+          name: delivery-silo
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: monitoring
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          name: ethical-ai
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          name: security-silo
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          name: monitoring
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          name: logging
+  - to: []
+    ports:
+    - protocol: TCP
+      port: 443  # HTTPS
+    - protocol: TCP
+      port: 53   # DNS
+    - protocol: UDP
+      port: 53   # DNS
+    - protocol: TCP
+      port: 5432 # PostgreSQL
+    - protocol: TCP
+      port: 6379 # Redis
+---
+# Resource Quota for Ethical AI
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: ethical-ai-quota
+  namespace: ethical-ai
+spec:
+  hard:
+    requests.cpu: "30"
+    requests.memory: "150Gi"
+    requests.nvidia.com/gpu: "8"
+    limits.cpu: "60"
+    limits.memory: "300Gi"
+    limits.nvidia.com/gpu: "8"
+    persistentvolumeclaims: "10"
+    pods: "30"
+    services: "10"
+---
+# Limit Range for Ethical AI
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: ethical-ai-limits
+  namespace: ethical-ai
+spec:
+  limits:
+  - default:
+      cpu: "1"
+      memory: "2Gi"
+    defaultRequest:
+      cpu: "0.5"
+      memory: "1Gi"
+    type: Container
+  - max:
+      cpu: "8"
+      memory: "32Gi"
+      nvidia.com/gpu: "2"
+    min:
+      cpu: "0.1"
+      memory: "128Mi"
+    type: Container
+---
+# Service Monitor for Prometheus
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: ethical-ai-metrics
+  namespace: ethical-ai
+  labels:
+    app: ethical-ai
+spec:
+  selector:
+    matchLabels:
+      app: ethical-ai-framework
+  endpoints:
+  - port: metrics
+    interval: 30s
+    path: /metrics
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: content-moderation-metrics
+  namespace: ethical-ai
+  labels:
+    app: content-moderation
+spec:
+  selector:
+    matchLabels:
+      app: content-moderation
+  endpoints:
+  - port: metrics
+    interval: 30s
+    path: /metrics
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: bias-detection-metrics
+  namespace: ethical-ai
+  labels:
+    app: bias-detection
+spec:
+  selector:
+    matchLabels:
+      app: bias-detection
+  endpoints:
+  - port: metrics
+    interval: 30s
+    path: /metrics 

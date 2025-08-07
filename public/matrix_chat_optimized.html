@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔮 Matrix Secure Chat - Optimized</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: #000;
+            color: #00ff41;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: rgba(0, 255, 65, 0.1);
+            padding: 10px 20px;
+            border-bottom: 2px solid #00ff41;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .title {
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 0 0 10px #00ff41;
+        }
+
+        .status {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .connection-status {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .connected {
+            background: #00ff41;
+            color: #000;
+        }
+
+        .disconnected {
+            background: #ff0040;
+            color: #fff;
+        }
+
+        .main-container {
+            flex: 1;
+            display: flex;
+            position: relative;
+        }
+
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: rgba(0, 0, 0, 0.8);
+            border-right: 2px solid #00ff41;
+        }
+
+        .messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-left: 3px solid #00ff41;
+            background: rgba(0, 255, 65, 0.05);
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        .message.user {
+            border-left-color: #0080ff;
+            background: rgba(0, 128, 255, 0.05);
+        }
+
+        .message.system {
+            border-left-color: #ff8000;
+            background: rgba(255, 128, 0, 0.05);
+        }
+
+        .message-header {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 5px;
+        }
+
+        .message-content {
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        .input-container {
+            padding: 20px;
+            border-top: 2px solid #00ff41;
+            background: rgba(0, 0, 0, 0.9);
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .message-input {
+            flex: 1;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #00ff41;
+            color: #00ff41;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .message-input:focus {
+            border-color: #00cc33;
+            box-shadow: 0 0 10px rgba(0, 255, 65, 0.3);
+        }
+
+        .btn {
+            padding: 12px 20px;
+            background: #00ff41;
+            color: #000;
+            border: none;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            background: #00cc33;
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .controls {
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.9);
+            border-top: 2px solid #00ff41;
+        }
+
+        .control-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .monitor-panel {
+            width: 300px;
+            background: rgba(0, 0, 0, 0.9);
+            border-left: 2px solid #00ff41;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .monitor-section {
+            margin-bottom: 20px;
+        }
+
+        .monitor-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #00ff41;
+        }
+
+        .monitor-stats {
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: #888;
+        }
+
+        .stat-value {
+            color: #00ff41;
+            font-weight: bold;
+        }
+
+        /* Matrix Rain Canvas */
+        #matrixRain {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #00ff41;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #00cc33;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .main-container {
+                flex-direction: column;
+            }
+            
+            .monitor-panel {
+                width: 100%;
+                border-left: none;
+                border-top: 2px solid #00ff41;
+            }
+            
+            .header {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="matrixRain"></canvas>
+    
+    <div class="header">
+        <div class="title">🔮 Matrix Secure Chat</div>
+        <div class="status">
+            <div id="connectionStatus" class="connection-status disconnected">Disconnected</div>
+            <div id="latency">Latency: --</div>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div class="chat-container">
+            <div id="messages" class="messages"></div>
+            
+            <div class="input-container">
+                <div class="input-group">
+                    <input type="text" id="messageInput" class="message-input" placeholder="Enter your message..." maxlength="500">
+                    <button id="sendBtn" class="btn">Send</button>
+                </div>
+            </div>
+
+            <div class="controls">
+                <div class="control-buttons">
+                    <button id="connectBtn" class="btn">Connect</button>
+                    <button id="disconnectBtn" class="btn" disabled>Disconnect</button>
+                    <button id="clearBtn" class="btn">Clear</button>
+                    <button id="testBtn" class="btn">Test Connection</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="monitor-panel">
+            <div class="monitor-section">
+                <div class="monitor-title">📊 System Monitor</div>
+                <div id="monitorStats" class="monitor-stats">
+                    <div class="stat-item">
+                        <span class="stat-label">Status:</span>
+                        <span class="stat-value" id="statusValue">Initializing</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Messages:</span>
+                        <span class="stat-value" id="messageCount">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Errors:</span>
+                        <span class="stat-value" id="errorCount">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Uptime:</span>
+                        <span class="stat-value" id="uptime">00:00:00</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">WebGL:</span>
+                        <span class="stat-value" id="webglStatus">Checking...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let websocket = null;
+        let isConnected = false;
+        let reconnectAttempts = 0;
+        let maxReconnectAttempts = 5;
+        let reconnectInterval = 3000;
+        let startTime = Date.now();
+        let messageCount = 0;
+        let errorCount = 0;
+        let pingInterval = null;
+        let lastPingTime = 0;
+
+        // DOM elements
+        const messagesEl = document.getElementById('messages');
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const connectBtn = document.getElementById('connectBtn');
+        const disconnectBtn = document.getElementById('disconnectBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const testBtn = document.getElementById('testBtn');
+        const connectionStatus = document.getElementById('connectionStatus');
+        const latencyEl = document.getElementById('latency');
+
+        // Monitor elements
+        const statusValue = document.getElementById('statusValue');
+        const messageCountEl = document.getElementById('messageCount');
+        const errorCountEl = document.getElementById('errorCount');
+        const uptimeEl = document.getElementById('uptime');
+        const webglStatus = document.getElementById('webglStatus');
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeWebGL();
+            setupEventListeners();
+            updateUptime();
+            setInterval(updateUptime, 1000);
+        });
+
+        function initializeWebGL() {
+            const canvas = document.getElementById('matrixRain');
+            const ctx = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+            
+            if (!ctx) {
+                webglStatus.textContent = 'Not Available';
+                webglStatus.style.color = '#ff0040';
+                // Fallback to CSS-based rain
+                createCSSMatrixRain();
+                return;
+            }
+
+            webglStatus.textContent = 'Available';
+            webglStatus.style.color = '#00ff41';
+            
+            // Set canvas size
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            // Create WebGL-based matrix rain
+            createWebGLMatrixRain(canvas, ctx);
+        }
+
+        function createCSSMatrixRain() {
+            // Fallback CSS-based matrix rain
+            const rainContainer = document.createElement('div');
+            rainContainer.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                z-index: -1;
+                pointer-events: none;
+                overflow: hidden;
+            `;
+            
+            for (let i = 0; i < 50; i++) {
+                const drop = document.createElement('div');
+                drop.style.cssText = `
+                    position: absolute;
+                    top: -20px;
+                    left: ${Math.random() * 100}%;
+                    color: #00ff41;
+                    font-family: monospace;
+                    font-size: 14px;
+                    animation: matrixDrop ${2 + Math.random() * 3}s linear infinite;
+                    animation-delay: ${Math.random() * 2}s;
+                `;
+                drop.textContent = '01';
+                rainContainer.appendChild(drop);
+            }
+            
+            document.body.appendChild(rainContainer);
+            
+            // Add CSS animation
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes matrixDrop {
+                    0% { transform: translateY(-20px); opacity: 1; }
+                    100% { transform: translateY(100vh); opacity: 0; }
+                }
+            `;
+            document.head.appendChild(style);
+        }
+
+        function createWebGLMatrixRain(canvas, gl) {
+            // Simple WebGL matrix rain effect
+            const vertexShaderSource = `
+                attribute vec2 a_position;
+                void main() {
+                    gl_Position = vec4(a_position, 0.0, 1.0);
+                }
+            `;
+
+            const fragmentShaderSource = `
+                precision mediump float;
+                uniform float u_time;
+                uniform vec2 u_resolution;
+                
+                void main() {
+                    vec2 uv = gl_FragCoord.xy / u_resolution.xy;
+                    float time = u_time * 0.5;
+                    
+                    // Create matrix-like pattern
+                    float x = mod(uv.x * 50.0 + time, 1.0);
+                    float y = mod(uv.y * 30.0 + time * 2.0, 1.0);
+                    
+                    float intensity = step(0.9, x) * step(0.9, y) * 0.3;
+                    intensity += step(0.95, fract(uv.x * 100.0 + time * 0.1)) * 0.2;
+                    intensity += step(0.95, fract(uv.y * 80.0 + time * 0.15)) * 0.2;
+                    
+                    gl_FragColor = vec4(0.0, intensity, 0.0, intensity * 0.5);
+                }
+            `;
+
+            // Create shaders
+            const vertexShader = createShader(gl, gl.VERTEX_SHADER, vertexShaderSource);
+            const fragmentShader = createShader(gl, gl.FRAGMENT_SHADER, fragmentShaderSource);
+            
+            // Create program
+            const program = createProgram(gl, vertexShader, fragmentShader);
+            
+            // Get locations
+            const positionLocation = gl.getAttribLocation(program, 'a_position');
+            const timeLocation = gl.getUniformLocation(program, 'u_time');
+            const resolutionLocation = gl.getUniformLocation(program, 'u_resolution');
+            
+            // Create buffer
+            const positionBuffer = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+            
+            // Set rectangle vertices
+            const positions = new Float32Array([
+                -1, -1,
+                 1, -1,
+                -1,  1,
+                 1,  1,
+            ]);
+            gl.bufferData(gl.ARRAY_BUFFER, positions, gl.STATIC_DRAW);
+            
+            // Render function
+            function render(time) {
+                time *= 0.001; // Convert to seconds
+                
+                gl.viewport(0, 0, canvas.width, canvas.height);
+                gl.clearColor(0, 0, 0, 0);
+                gl.clear(gl.COLOR_BUFFER_BIT);
+                
+                gl.useProgram(program);
+                
+                gl.uniform1f(timeLocation, time);
+                gl.uniform2f(resolutionLocation, canvas.width, canvas.height);
+                
+                gl.enableVertexAttribArray(positionLocation);
+                gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
+                
+                gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+                
+                requestAnimationFrame(render);
+            }
+            
+            requestAnimationFrame(render);
+        }
+
+        function createShader(gl, type, source) {
+            const shader = gl.createShader(type);
+            gl.shaderSource(shader, source);
+            gl.compileShader(shader);
+            
+            if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+                console.error('Shader compilation error:', gl.getShaderInfoLog(shader));
+                gl.deleteShader(shader);
+                return null;
+            }
+            
+            return shader;
+        }
+
+        function createProgram(gl, vertexShader, fragmentShader) {
+            const program = gl.createProgram();
+            gl.attachShader(program, vertexShader);
+            gl.attachShader(program, fragmentShader);
+            gl.linkProgram(program);
+            
+            if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+                console.error('Program linking error:', gl.getProgramInfoLog(program));
+                gl.deleteProgram(program);
+                return null;
+            }
+            
+            return program;
+        }
+
+        function setupEventListeners() {
+            // Connect button
+            connectBtn.addEventListener('click', connect);
+            
+            // Disconnect button
+            disconnectBtn.addEventListener('click', disconnect);
+            
+            // Send button
+            sendBtn.addEventListener('click', sendMessage);
+            
+            // Clear button
+            clearBtn.addEventListener('click', clearMessages);
+            
+            // Test button
+            testBtn.addEventListener('click', testConnection);
+            
+            // Enter key in input
+            messageInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+        }
+
+        function connect() {
+            if (isConnected) return;
+            
+            try {
+                websocket = new WebSocket('ws://localhost:8081');
+                
+                websocket.onopen = function() {
+                    isConnected = true;
+                    reconnectAttempts = 0;
+                    updateConnectionStatus(true);
+                    logMessage('System', 'Connected to Matrix server', 'system');
+                    startPingInterval();
+                };
+                
+                websocket.onmessage = function(event) {
+                    try {
+                        const data = JSON.parse(event.data);
+                        handleMessage(data);
+                    } catch (error) {
+                        logError('Failed to parse message: ' + error.message);
+                    }
+                };
+                
+                websocket.onclose = function() {
+                    isConnected = false;
+                    updateConnectionStatus(false);
+                    logMessage('System', 'Disconnected from server', 'system');
+                    stopPingInterval();
+                    
+                    if (reconnectAttempts < maxReconnectAttempts) {
+                        setTimeout(connect, reconnectInterval);
+                        reconnectAttempts++;
+                    }
+                };
+                
+                websocket.onerror = function(error) {
+                    logError('WebSocket error: ' + error);
+                };
+                
+            } catch (error) {
+                logError('Failed to connect: ' + error.message);
+            }
+        }
+
+        function disconnect() {
+            if (websocket) {
+                websocket.close();
+                websocket = null;
+            }
+            isConnected = false;
+            updateConnectionStatus(false);
+            stopPingInterval();
+        }
+
+        function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message || !isConnected) return;
+            
+            const data = {
+                type: 'chat',
+                message: message,
+                timestamp: Date.now()
+            };
+            
+            websocket.send(JSON.stringify(data));
+            logMessage('You', message, 'user');
+            messageInput.value = '';
+            messageCount++;
+            updateStats();
+        }
+
+        function handleMessage(data) {
+            switch (data.type) {
+                case 'chat':
+                    logMessage('AI', data.message, 'ai');
+                    break;
+                case 'system':
+                    logMessage('System', data.message, 'system');
+                    break;
+                case 'pong':
+                    updateLatency(Date.now() - data.timestamp);
+                    break;
+                default:
+                    logMessage('Unknown', JSON.stringify(data), 'system');
+            }
+            messageCount++;
+            updateStats();
+        }
+
+        function logMessage(sender, message, type) {
+            const messageEl = document.createElement('div');
+            messageEl.className = `message ${type}`;
+            
+            const header = document.createElement('div');
+            header.className = 'message-header';
+            header.textContent = `${sender} - ${new Date().toLocaleTimeString()}`;
+            
+            const content = document.createElement('div');
+            content.className = 'message-content';
+            content.textContent = message;
+            
+            messageEl.appendChild(header);
+            messageEl.appendChild(content);
+            messagesEl.appendChild(messageEl);
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+        }
+
+        function logError(message) {
+            errorCount++;
+            updateStats();
+            logMessage('Error', message, 'system');
+        }
+
+        function clearMessages() {
+            messagesEl.innerHTML = '';
+            messageCount = 0;
+            updateStats();
+        }
+
+        function testConnection() {
+            if (!isConnected) {
+                logMessage('System', 'Not connected to server', 'system');
+                return;
+            }
+            
+            const testData = {
+                type: 'system',
+                command: 'ping',
+                timestamp: Date.now()
+            };
+            
+            websocket.send(JSON.stringify(testData));
+            logMessage('System', 'Ping sent to server', 'system');
+        }
+
+        function updateConnectionStatus(connected) {
+            if (connected) {
+                connectionStatus.textContent = 'Connected';
+                connectionStatus.className = 'connection-status connected';
+                connectBtn.disabled = true;
+                disconnectBtn.disabled = false;
+                sendBtn.disabled = false;
+                statusValue.textContent = 'Connected';
+            } else {
+                connectionStatus.textContent = 'Disconnected';
+                connectionStatus.className = 'connection-status disconnected';
+                connectBtn.disabled = false;
+                disconnectBtn.disabled = true;
+                sendBtn.disabled = true;
+                statusValue.textContent = 'Disconnected';
+            }
+        }
+
+        function updateLatency(latency) {
+            latencyEl.textContent = `Latency: ${latency}ms`;
+        }
+
+        function updateStats() {
+            messageCountEl.textContent = messageCount;
+            errorCountEl.textContent = errorCount;
+        }
+
+        function updateUptime() {
+            const uptime = Date.now() - startTime;
+            const hours = Math.floor(uptime / 3600000);
+            const minutes = Math.floor((uptime % 3600000) / 60000);
+            const seconds = Math.floor((uptime % 60000) / 1000);
+            uptimeEl.textContent = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function startPingInterval() {
+            if (pingInterval) clearInterval(pingInterval);
+            pingInterval = setInterval(() => {
+                if (isConnected && websocket) {
+                    const pingData = {
+                        type: 'system',
+                        command: 'ping',
+                        timestamp: Date.now()
+                    };
+                    websocket.send(JSON.stringify(pingData));
+                    lastPingTime = Date.now();
+                }
+            }, 30000); // Ping every 30 seconds
+        }
+
+        function stopPingInterval() {
+            if (pingInterval) {
+                clearInterval(pingInterval);
+                pingInterval = null;
+            }
+        }
+
+        // Auto-connect on page load
+        setTimeout(connect, 1000);
+    </script>
+</body>
+</html> 

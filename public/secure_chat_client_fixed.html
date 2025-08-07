@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Chat AI - Fixed Version</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00ff41;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid #00ff41;
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.3);
+        }
+
+        .header {
+            background: rgba(0, 255, 65, 0.1);
+            padding: 15px;
+            border-bottom: 1px solid #00ff41;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 1.5em;
+            text-shadow: 0 0 10px #00ff41;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ff4444;
+            animation: pulse 2s infinite;
+        }
+
+        .status-indicator.connected {
+            background: #00ff41;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            padding: 15px;
+            border-bottom: 1px solid #333;
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .control-group label {
+            font-size: 0.8em;
+            color: #888;
+        }
+
+        .control-group select,
+        .control-group input {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            color: #00ff41;
+            padding: 5px;
+            border-radius: 3px;
+        }
+
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .message {
+            display: flex;
+            gap: 10px;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        .message-avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8em;
+            flex-shrink: 0;
+        }
+
+        .message-content {
+            flex: 1;
+            background: rgba(0, 255, 65, 0.1);
+            padding: 10px;
+            border-radius: 5px;
+            border-left: 3px solid #00ff41;
+            word-wrap: break-word;
+        }
+
+        .message.user .message-content {
+            background: rgba(0, 100, 255, 0.1);
+            border-left-color: #0066ff;
+        }
+
+        .message.assistant .message-content {
+            background: rgba(255, 100, 0, 0.1);
+            border-left-color: #ff6600;
+        }
+
+        .message.system .message-content {
+            background: rgba(255, 255, 0, 0.1);
+            border-left-color: #ffff00;
+        }
+
+        .message.error .message-content {
+            background: rgba(255, 0, 0, 0.1);
+            border-left-color: #ff0000;
+        }
+
+        .input-area {
+            padding: 15px;
+            border-top: 1px solid #333;
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        .input-container {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-container input {
+            flex: 1;
+            background: #1a1a1a;
+            border: 1px solid #333;
+            color: #00ff41;
+            padding: 10px;
+            border-radius: 5px;
+            font-family: inherit;
+        }
+
+        .input-container input:focus {
+            outline: none;
+            border-color: #00ff41;
+            box-shadow: 0 0 5px rgba(0, 255, 65, 0.3);
+        }
+
+        .input-container button {
+            background: #00ff41;
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .input-container button:hover {
+            background: #00cc33;
+            box-shadow: 0 0 10px rgba(0, 255, 65, 0.5);
+        }
+
+        .input-container button:disabled {
+            background: #333;
+            color: #666;
+            cursor: not-allowed;
+        }
+
+        .typing-indicator {
+            display: none;
+            padding: 10px;
+            color: #888;
+            font-style: italic;
+        }
+
+        .metrics {
+            display: flex;
+            gap: 20px;
+            padding: 10px 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-top: 1px solid #333;
+            font-size: 0.8em;
+        }
+
+        .metric {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .metric-value {
+            font-weight: bold;
+            color: #00ff41;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .reconnect-button {
+            background: #ff6600;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 0.8em;
+        }
+
+        .reconnect-button:hover {
+            background: #ff4400;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="header">
+            <h1>🔐 Secure Chat AI</h1>
+            <div class="connection-status">
+                <div class="status-indicator" id="statusIndicator"></div>
+                <span id="connectionText">Disconnected</span>
+                <button class="reconnect-button" id="reconnectButton" onclick="chatApp.reconnect()">Reconnect</button>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="control-group">
+                <label for="roleSelector">Role:</label>
+                <select id="roleSelector">
+                    <option value="assistant">AI Assistant</option>
+                    <option value="coder">Code Expert</option>
+                    <option value="analyst">Data Analyst</option>
+                    <option value="security">Security Expert</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label for="temperature">Temperature: <span id="tempValue">0.7</span></label>
+                <input type="range" id="temperature" min="0" max="2" step="0.1" value="0.7">
+            </div>
+            <div class="control-group">
+                <label for="maxTokens">Max Tokens:</label>
+                <input type="number" id="maxTokens" min="50" max="2000" value="500">
+            </div>
+        </div>
+
+        <div class="messages" id="messages"></div>
+
+        <div class="typing-indicator" id="typingIndicator">
+            AI is thinking...
+        </div>
+
+        <div class="input-area">
+            <div class="input-container">
+                <input type="text" id="messageInput" placeholder="Type your message..." onkeypress="if(event.key==='Enter') chatApp.sendMessage()">
+                <button id="sendButton" onclick="chatApp.sendMessage()" disabled>Send</button>
+            </div>
+        </div>
+
+        <div class="metrics">
+            <div class="metric">
+                <span>Messages:</span>
+                <span class="metric-value" id="messageCount">0</span>
+            </div>
+            <div class="metric">
+                <span>Avg Response Time:</span>
+                <span class="metric-value" id="avgResponseTime">0ms</span>
+            </div>
+            <div class="metric">
+                <span>Session ID:</span>
+                <span class="metric-value" id="sessionId">-</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class SecureChatApp {
+            constructor() {
+                this.ws = null;
+                this.isConnected = false;
+                this.sessionId = null;
+                this.messageCount = 0;
+                this.responseTimes = [];
+                this.lastMessageTime = 0;
+                this.reconnectAttempts = 0;
+                this.maxReconnectAttempts = 5;
+                this.reconnectDelay = 2000;
+
+                this.elements = {
+                    messages: document.getElementById('messages'),
+                    input: document.getElementById('messageInput'),
+                    sendButton: document.getElementById('sendButton'),
+                    connectionStatus: document.getElementById('statusIndicator'),
+                    connectionText: document.getElementById('connectionText'),
+                    reconnectButton: document.getElementById('reconnectButton'),
+                    roleSelector: document.getElementById('roleSelector'),
+                    temperature: document.getElementById('temperature'),
+                    tempValue: document.getElementById('tempValue'),
+                    maxTokens: document.getElementById('maxTokens'),
+                    typingIndicator: document.getElementById('typingIndicator'),
+                    messageCount: document.getElementById('messageCount'),
+                    avgResponseTime: document.getElementById('avgResponseTime'),
+                    sessionId: document.getElementById('sessionId')
+                };
+
+                this.setupEventListeners();
+                this.connect();
+            }
+
+            setupEventListeners() {
+                this.elements.roleSelector.addEventListener('change', (e) => {
+                    this.switchRole(e.target.value);
+                });
+
+                this.elements.temperature.addEventListener('input', (e) => {
+                    this.elements.tempValue.textContent = e.target.value;
+                });
+
+                // Auto-scroll messages using modern approach
+                const observer = new MutationObserver(() => {
+                    this.scrollToBottom();
+                });
+                observer.observe(this.elements.messages, {
+                    childList: true,
+                    subtree: true
+                });
+            }
+
+            connect() {
+                const wsUrl = 'ws://localhost:8080';
+                console.log('Attempting to connect to:', wsUrl);
+                
+                this.ws = new WebSocket(wsUrl);
+
+                this.ws.onopen = () => {
+                    this.onConnected();
+                };
+
+                this.ws.onmessage = (event) => {
+                    this.onMessage(event);
+                };
+
+                this.ws.onclose = () => {
+                    this.onDisconnected();
+                };
+
+                this.ws.onerror = (error) => {
+                    this.onError(error);
+                };
+            }
+
+            reconnect() {
+                if (this.reconnectAttempts < this.maxReconnectAttempts) {
+                    this.reconnectAttempts++;
+                    console.log(`Reconnect attempt ${this.reconnectAttempts}/${this.maxReconnectAttempts}`);
+                    
+                    setTimeout(() => {
+                        this.connect();
+                    }, this.reconnectDelay);
+                } else {
+                    console.error('Max reconnect attempts reached');
+                    this.addMessage('error', 'Failed to reconnect after multiple attempts');
+                }
+            }
+
+            onConnected() {
+                this.isConnected = true;
+                this.reconnectAttempts = 0;
+                this.elements.connectionStatus.classList.add('connected');
+                this.elements.connectionText.textContent = 'Connected';
+                this.elements.sendButton.disabled = false;
+                this.elements.reconnectButton.style.display = 'none';
+                
+                console.log('Connected to secure chat server');
+                this.addMessage('system', 'Connected to Secure Chat AI Server');
+            }
+
+            onMessage(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    this.handleMessage(data);
+                } catch (error) {
+                    console.error('Error parsing message:', error);
+                    this.addMessage('error', 'Error parsing server message');
+                }
+            }
+
+            handleMessage(data) {
+                const currentTime = Date.now();
+                
+                switch (data.type) {
+                    case 'system':
+                        this.addMessage('system', data.message, data);
+                        if (data.session_id) {
+                            this.sessionId = data.session_id;
+                            this.elements.sessionId.textContent = data.session_id.substring(0, 8);
+                        }
+                        break;
+
+                    case 'chat':
+                        this.hideTypingIndicator();
+                        if (this.lastMessageTime > 0) {
+                            const responseTime = currentTime - this.lastMessageTime;
+                            this.responseTimes.push(responseTime);
+                            this.updateMetrics();
+                        }
+                        this.addMessage('assistant', data.message, data);
+                        break;
+
+                    case 'response':
+                        this.hideTypingIndicator();
+                        this.addMessage('assistant', data.message, data);
+                        break;
+
+                    case 'error':
+                        this.hideTypingIndicator();
+                        this.addMessage('error', data.message, data);
+                        break;
+
+                    default:
+                        console.log('Unknown message type:', data.type);
+                        this.addMessage('system', JSON.stringify(data), data);
+                }
+            }
+
+            onDisconnected() {
+                this.isConnected = false;
+                this.elements.connectionStatus.classList.remove('connected');
+                this.elements.connectionText.textContent = 'Disconnected';
+                this.elements.sendButton.disabled = true;
+                this.elements.reconnectButton.style.display = 'inline-block';
+                
+                console.log('Disconnected from secure chat server');
+                this.addMessage('system', 'Disconnected from server');
+            }
+
+            onError(error) {
+                console.error('WebSocket error:', error);
+                this.addMessage('error', 'Connection error occurred');
+            }
+
+            sendMessage() {
+                const message = this.elements.input.value.trim();
+                if (!message || !this.isConnected) return;
+
+                this.lastMessageTime = Date.now();
+                this.messageCount++;
+
+                // Handle special commands
+                if (message.startsWith('/')) {
+                    this.sendCommand(message);
+                    this.elements.input.value = '';
+                    return;
+                }
+
+                const messageData = {
+                    type: 'chat',
+                    message: message,
+                    user_id: this.sessionId || 'user',
+                    timestamp: new Date().toISOString()
+                };
+
+                this.ws.send(JSON.stringify(messageData));
+                this.addMessage('user', message);
+                this.elements.input.value = '';
+                this.showTypingIndicator();
+                this.updateMetrics();
+            }
+
+            sendCommand(command) {
+                if (command.startsWith('/switch-role ')) {
+                    const newRole = command.split(' ')[1];
+                    this.switchRole(newRole);
+                    return;
+                }
+
+                let commandData;
+                switch (command) {
+                    case '/status':
+                        commandData = { type: 'system', command: 'status' };
+                        break;
+                    case '/ping':
+                        commandData = { type: 'system', command: 'ping' };
+                        break;
+                    default:
+                        this.addMessage('error', `Unknown command: ${command}`);
+                        return;
+                }
+
+                this.ws.send(JSON.stringify(commandData));
+            }
+
+            switchRole(newRole) {
+                this.elements.roleSelector.value = newRole;
+                this.addMessage('system', `Role switched to: ${newRole}`);
+            }
+
+            addMessage(type, content, metadata = {}) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${type}`;
+
+                const avatarDiv = document.createElement('div');
+                avatarDiv.className = 'message-avatar';
+                
+                switch (type) {
+                    case 'user':
+                        avatarDiv.textContent = 'U';
+                        break;
+                    case 'assistant':
+                        avatarDiv.textContent = '🤖';
+                        break;
+                    case 'system':
+                        avatarDiv.textContent = '⚙️';
+                        break;
+                    case 'error':
+                        avatarDiv.textContent = '⚠️';
+                        break;
+                }
+
+                const contentDiv = document.createElement('div');
+                contentDiv.className = 'message-content';
+                contentDiv.textContent = content;
+
+                messageDiv.appendChild(avatarDiv);
+                messageDiv.appendChild(contentDiv);
+                this.elements.messages.appendChild(messageDiv);
+            }
+
+            showTypingIndicator() {
+                this.elements.typingIndicator.style.display = 'block';
+            }
+
+            hideTypingIndicator() {
+                this.elements.typingIndicator.style.display = 'none';
+            }
+
+            scrollToBottom() {
+                this.elements.messages.scrollTop = this.elements.messages.scrollHeight;
+            }
+
+            updateMetrics() {
+                this.elements.messageCount.textContent = this.messageCount;
+                
+                if (this.responseTimes.length > 0) {
+                    const avgTime = Math.round(
+                        this.responseTimes.reduce((a, b) => a + b, 0) / this.responseTimes.length
+                    );
+                    this.elements.avgResponseTime.textContent = `${avgTime}ms`;
+                }
+            }
+        }
+
+        // Initialize the chat application
+        const chatApp = new SecureChatApp();
+    </script>
+</body>
+</html> 

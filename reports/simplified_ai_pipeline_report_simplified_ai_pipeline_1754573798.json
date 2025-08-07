@@ -1,0 +1,100 @@
+{
+  "pipeline_id": "simplified_ai_pipeline_1754573798",
+  "overall_status": "success",
+  "start_time": "2025-08-07T16:36:38.022873",
+  "end_time": "2025-08-07T16:37:39.397350",
+  "total_duration": 61.374477,
+  "stages": {
+    "code_analysis": {
+      "status": "success",
+      "start_time": "2025-08-07T16:36:38.022893",
+      "end_time": "2025-08-07T16:37:21.132058",
+      "duration": 43.109165,
+      "metrics": {},
+      "artifacts": []
+    },
+    "unit_testing": {
+      "status": "success",
+      "start_time": "2025-08-07T16:37:21.132515",
+      "end_time": "2025-08-07T16:37:21.139715",
+      "duration": 0.0072,
+      "metrics": {
+        "test_results": {
+          "total_tests": 60,
+          "passed_tests": 48,
+          "failed_tests": 12,
+          "test_coverage": 80.0
+        }
+      },
+      "artifacts": []
+    },
+    "integration_testing": {
+      "status": "success",
+      "start_time": "2025-08-07T16:37:21.140198",
+      "end_time": "2025-08-07T16:37:23.183701",
+      "duration": 2.043503,
+      "metrics": {},
+      "artifacts": []
+    },
+    "model_training": {
+      "status": "success",
+      "start_time": "2025-08-07T16:37:23.184511",
+      "end_time": "2025-08-07T16:37:29.228107",
+      "duration": 6.043596,
+      "metrics": {
+        "training_metrics": {
+          "model_accuracy": 95.2,
+          "training_loss": 0.023,
+          "validation_loss": 0.031,
+          "training_time": 3600
+        }
+      },
+      "artifacts": []
+    },
+    "security_scanning": {
+      "status": "success",
+      "start_time": "2025-08-07T16:37:29.229193",
+      "end_time": "2025-08-07T16:37:31.282008",
+      "duration": 2.052815,
+      "metrics": {
+        "security_metrics": {
+          "vulnerabilities_found": 0,
+          "security_score": 98.5,
+          "compliance_status": "compliant"
+        }
+      },
+      "artifacts": []
+    },
+    "performance_testing": {
+      "status": "success",
+      "start_time": "2025-08-07T16:37:31.282736",
+      "end_time": "2025-08-07T16:37:33.325509",
+      "duration": 2.042773,
+      "metrics": {
+        "performance_metrics": {
+          "response_time_ms": 45,
+          "throughput_rps": 1000,
+          "memory_usage_gb": 8.5,
+          "gpu_utilization_percent": 85.2
+        }
+      },
+      "artifacts": []
+    },
+    "deployment": {
+      "status": "success",
+      "start_time": "2025-08-07T16:37:33.325867",
+      "end_time": "2025-08-07T16:37:37.353460",
+      "duration": 4.027593,
+      "metrics": {},
+      "artifacts": []
+    },
+    "monitoring": {
+      "status": "success",
+      "start_time": "2025-08-07T16:37:37.354882",
+      "end_time": "2025-08-07T16:37:39.396936",
+      "duration": 2.042054,
+      "metrics": {},
+      "artifacts": []
+    }
+  }
+}

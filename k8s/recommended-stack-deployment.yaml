@@ -1,0 +1,210 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: secure-chat-ai
+  labels:
+    name: secure-chat-ai
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: secure-chat-ai-recommended-stack
+  namespace: secure-chat-ai
+  labels:
+    app: secure-chat-ai
+    component: ai-backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: secure-chat-ai
+      component: ai-backend
+  template:
+    metadata:
+      labels:
+        app: secure-chat-ai
+        component: ai-backend
+    spec:
+      containers:
+      - name: ai-backend
+        image: secure-chat-ai:recommended-stack
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8000
+          name: http
+        env:
+        - name: MODEL_TYPE
+          value: "mistral"
+        - name: VECTOR_STORE_TYPE
+          value: "faiss"
+        - name: MODERATION_TYPE
+          value: "custom"
+        - name: CUDA_VISIBLE_DEVICES
+          value: "0"
+        resources:
+          requests:
+            memory: "8Gi"
+            cpu: "4"
+            nvidia.com/gpu: 1
+          limits:
+            memory: "16Gi"
+            cpu: "8"
+            nvidia.com/gpu: 1
+        volumeMounts:
+        - name: model-storage
+          mountPath: /app/models
+        - name: data-storage
+          mountPath: /app/data
+        - name: logs-storage
+          mountPath: /app/logs
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 60
+          periodSeconds: 30
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+      volumes:
+      - name: model-storage
+        persistentVolumeClaim:
+          claimName: model-storage-pvc
+      - name: data-storage
+        persistentVolumeClaim:
+          claimName: data-storage-pvc
+      - name: logs-storage
+        persistentVolumeClaim:
+          claimName: logs-storage-pvc
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: secure-chat-ai-service
+  namespace: secure-chat-ai
+  labels:
+    app: secure-chat-ai
+spec:
+  type: ClusterIP
+  ports:
+  - port: 80
+    targetPort: 8000
+    protocol: TCP
+    name: http
+  selector:
+    app: secure-chat-ai
+    component: ai-backend
+
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: secure-chat-ai-ingress
+  namespace: secure-chat-ai
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+spec:
+  tls:
+  - hosts:
+    - secure-chat-ai.example.com
+    secretName: secure-chat-ai-tls
+  rules:
+  - host: secure-chat-ai.example.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: secure-chat-ai-service
+            port:
+              number: 80
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: model-storage-pvc
+  namespace: secure-chat-ai
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 100Gi
+  storageClassName: fast-ssd
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: data-storage-pvc
+  namespace: secure-chat-ai
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 50Gi
+  storageClassName: fast-ssd
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: logs-storage-pvc
+  namespace: secure-chat-ai
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi
+  storageClassName: fast-ssd
+
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: secure-chat-ai-hpa
+  namespace: secure-chat-ai
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: secure-chat-ai-recommended-stack
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: 80
+
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: secure-chat-ai-pdb
+  namespace: secure-chat-ai
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: secure-chat-ai
+      component: ai-backend 

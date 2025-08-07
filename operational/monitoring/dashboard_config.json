@@ -1,0 +1,59 @@
+{
+  "dashboard_name": "Enterprise Operational Dashboard",
+  "budget": "$500B",
+  "metrics": [
+    {
+      "name": "System Performance",
+      "queries": [
+        "cpu_usage_percent",
+        "memory_usage_percent",
+        "disk_io_operations",
+        "network_throughput"
+      ]
+    },
+    {
+      "name": "Application Metrics",
+      "queries": [
+        "request_rate",
+        "response_time",
+        "error_rate",
+        "active_users"
+      ]
+    },
+    {
+      "name": "Infrastructure Health",
+      "queries": [
+        "pod_status",
+        "node_health",
+        "cluster_capacity",
+        "service_mesh_status"
+      ]
+    },
+    {
+      "name": "Business Metrics",
+      "queries": [
+        "user_engagement",
+        "feature_usage",
+        "conversion_rate",
+        "revenue_impact"
+      ]
+    }
+  ],
+  "alerts": [
+    {
+      "name": "High CPU Usage",
+      "condition": "cpu_usage > 80%",
+      "action": "scale_up"
+    },
+    {
+      "name": "High Error Rate",
+      "condition": "error_rate > 5%",
+      "action": "investigate"
+    },
+    {
+      "name": "Low Availability",
+      "condition": "availability < 99.9%",
+      "action": "emergency_response"
+    }
+  ]
+}

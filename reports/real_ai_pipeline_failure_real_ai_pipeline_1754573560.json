@@ -1,0 +1,43 @@
+{
+  "pipeline_id": "real_ai_pipeline_1754573560",
+  "status": "failed",
+  "error": "'RealAICICDPipeline' object has no attribute '_analyze_code_quality'",
+  "timestamp": "2025-08-07T16:32:44.070147",
+  "stages": {
+    "code_analysis": {
+      "status": "failed",
+      "logs": [
+        "Starting code analysis for real AI system",
+        "Code analysis failed: 'RealAICICDPipeline' object has no attribute '_analyze_code_quality'"
+      ]
+    },
+    "unit_testing": {
+      "status": "pending",
+      "logs": []
+    },
+    "integration_testing": {
+      "status": "pending",
+      "logs": []
+    },
+    "model_training": {
+      "status": "pending",
+      "logs": []
+    },
+    "security_scanning": {
+      "status": "pending",
+      "logs": []
+    },
+    "performance_testing": {
+      "status": "pending",
+      "logs": []
+    },
+    "deployment": {
+      "status": "pending",
+      "logs": []
+    },
+    "monitoring": {
+      "status": "pending",
+      "logs": []
+    }
+  }
+}

@@ -1,0 +1,588 @@
+/* 🚀 OPERATIONAL DASHBOARD CSS - $500B Enterprise System */
+
+.operational-dashboard {
+    padding: 20px;
+    font-family: var(--font-primary);
+    background: var(--matrix-background);
+    color: var(--matrix-primary);
+    min-height: 100vh;
+}
+
+.operational-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    padding: 20px;
+    background: rgba(0, 255, 0, 0.05);
+    border: 2px solid var(--matrix-primary);
+    border-radius: 10px;
+    box-shadow: var(--matrix-glow);
+}
+
+.operational-header h2 {
+    font-size: 2rem;
+    font-weight: 900;
+    text-shadow: var(--matrix-glow);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.budget-indicator {
+    font-size: 1.2rem;
+    font-weight: 700;
+    background: rgba(0, 255, 0, 0.2);
+    padding: 10px 20px;
+    border-radius: 25px;
+    border: 1px solid var(--matrix-primary);
+    text-shadow: var(--matrix-glow);
+    letter-spacing: 1px;
+}
+
+.operational-controls {
+    display: flex;
+    gap: 15px;
+}
+
+.operational-controls .btn {
+    padding: 12px 20px;
+    border: 2px solid var(--matrix-primary);
+    background: rgba(0, 255, 0, 0.1);
+    color: var(--matrix-primary);
+    border-radius: 8px;
+    font-family: var(--font-primary);
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.operational-controls .btn:hover {
+    background: var(--matrix-primary);
+    color: var(--matrix-background);
+    box-shadow: var(--matrix-glow);
+    transform: translateY(-2px);
+}
+
+.operational-controls .btn.btn-primary {
+    border-color: #00aaff;
+    color: #00aaff;
+}
+
+.operational-controls .btn.btn-primary:hover {
+    background: #00aaff;
+    color: var(--matrix-background);
+}
+
+.operational-controls .btn.btn-success {
+    border-color: #00ff00;
+    color: #00ff00;
+}
+
+.operational-controls .btn.btn-warning {
+    border-color: #ffaa00;
+    color: #ffaa00;
+}
+
+.operational-controls .btn.btn-warning:hover {
+    background: #ffaa00;
+    color: var(--matrix-background);
+}
+
+.operational-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+    gap: 25px;
+}
+
+.operational-card {
+    background: rgba(0, 255, 0, 0.03);
+    border: 2px solid var(--matrix-primary);
+    border-radius: 15px;
+    padding: 25px;
+    position: relative;
+    overflow: hidden;
+    backdrop-filter: blur(5px);
+    transition: all 0.3s ease;
+    min-height: 400px;
+}
+
+.operational-card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--matrix-glow);
+    border-color: var(--matrix-tertiary);
+}
+
+.operational-card::before {
+    content: '';
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    right: -2px;
+    bottom: -2px;
+    background: linear-gradient(45deg, var(--matrix-primary), var(--matrix-secondary), var(--matrix-tertiary));
+    z-index: -1;
+    border-radius: 15px;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.operational-card:hover::before {
+    opacity: 0.2;
+}
+
+.operational-card.team-4 {
+    border-color: #00ff88;
+}
+
+.operational-card.team-5 {
+    border-color: #0088ff;
+}
+
+.operational-card.team-6 {
+    border-color: #ff8800;
+}
+
+.operational-card.monitoring {
+    border-color: #ff00ff;
+}
+
+.operational-card.analytics {
+    border-color: #ffff00;
+}
+
+.card-header {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 25px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid rgba(0, 255, 0, 0.2);
+}
+
+.team-icon {
+    font-size: 2.5rem;
+    text-shadow: var(--matrix-glow);
+    animation: pulse 2s infinite;
+}
+
+.team-info h3 {
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin: 0;
+    text-shadow: var(--matrix-glow);
+}
+
+.team-info p {
+    font-size: 0.9rem;
+    margin: 5px 0 0 0;
+    color: var(--matrix-secondary);
+    font-weight: 600;
+}
+
+/* Team 4: Automation Metrics */
+.automation-metrics {
+    margin-bottom: 20px;
+}
+
+.automation-metrics .metric {
+    margin-bottom: 15px;
+}
+
+.metric-label {
+    font-size: 0.9rem;
+    color: var(--matrix-secondary);
+    margin-bottom: 5px;
+    font-weight: 600;
+}
+
+.metric-value {
+    font-size: 1.8rem;
+    font-weight: 900;
+    text-shadow: var(--matrix-glow);
+    margin-bottom: 8px;
+    font-family: var(--font-secondary);
+}
+
+.progress-bar {
+    width: 100%;
+    height: 8px;
+    background: rgba(0, 255, 0, 0.2);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 10px;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--matrix-secondary), var(--matrix-primary));
+    border-radius: 4px;
+    transition: width 1s ease;
+    box-shadow: 0 0 10px var(--matrix-primary);
+}
+
+.progress-fill.success {
+    background: linear-gradient(90deg, #00aa00, #00ff00);
+    box-shadow: 0 0 10px #00ff00;
+}
+
+.workflow-status {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.status-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    background: rgba(0, 255, 0, 0.1);
+    border-radius: 5px;
+    font-weight: 600;
+}
+
+.status-item.active .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #00ff00;
+    box-shadow: 0 0 10px #00ff00;
+    animation: pulse 2s infinite;
+}
+
+/* Team 5: Pipeline Visualization */
+.pipeline-visualization {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.pipeline-stage {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 12px 15px;
+    background: rgba(0, 255, 0, 0.05);
+    border: 1px solid rgba(0, 255, 0, 0.3);
+    border-radius: 8px;
+    transition: all 0.3s ease;
+}
+
+.pipeline-stage.completed {
+    background: rgba(0, 255, 0, 0.1);
+    border-color: #00ff00;
+}
+
+.pipeline-stage.running {
+    background: rgba(255, 165, 0, 0.1);
+    border-color: #ffaa00;
+    animation: pulse 1s infinite;
+}
+
+.pipeline-stage.pending {
+    background: rgba(128, 128, 128, 0.1);
+    border-color: #808080;
+}
+
+.stage-icon {
+    font-size: 1.2rem;
+    width: 25px;
+    text-align: center;
+}
+
+.stage-name {
+    flex: 1;
+    font-weight: 700;
+}
+
+.stage-time {
+    font-size: 0.9rem;
+    color: var(--matrix-secondary);
+    font-weight: 600;
+}
+
+.infrastructure-metrics {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.metric-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: rgba(0, 255, 0, 0.05);
+    border-radius: 5px;
+    font-weight: 600;
+}
+
+/* Team 6: Kubernetes Visualization */
+.kubernetes-cluster {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.cluster-overview {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+}
+
+.cluster-metric {
+    text-align: center;
+    padding: 15px;
+    background: rgba(0, 255, 0, 0.1);
+    border: 1px solid var(--matrix-primary);
+    border-radius: 8px;
+}
+
+.cluster-metric .metric-label {
+    font-size: 0.8rem;
+    color: var(--matrix-secondary);
+    margin-bottom: 5px;
+}
+
+.cluster-metric .metric-value {
+    font-size: 1.5rem;
+    font-weight: 900;
+    text-shadow: var(--matrix-glow);
+}
+
+.scaling-activity h4 {
+    margin-bottom: 15px;
+    font-size: 1.1rem;
+    text-shadow: var(--matrix-glow);
+}
+
+.scaling-events {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 150px;
+    overflow-y: auto;
+}
+
+.event {
+    display: grid;
+    grid-template-columns: 60px 1fr auto;
+    gap: 10px;
+    padding: 8px 12px;
+    background: rgba(0, 255, 0, 0.05);
+    border-radius: 5px;
+    font-size: 0.9rem;
+    align-items: center;
+}
+
+.event.scale-up {
+    border-left: 3px solid #00ff00;
+}
+
+.event.scale-down {
+    border-left: 3px solid #ff8800;
+}
+
+.event-time {
+    font-weight: 700;
+    color: var(--matrix-tertiary);
+}
+
+.event-action {
+    font-weight: 600;
+}
+
+.event-reason {
+    font-size: 0.8rem;
+    color: var(--matrix-secondary);
+}
+
+/* Monitoring Dashboard */
+.monitoring-dashboard {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.metric-chart {
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--matrix-primary);
+    border-radius: 8px;
+    padding: 15px;
+}
+
+.alert-center h4 {
+    margin-bottom: 15px;
+    font-size: 1.1rem;
+    text-shadow: var(--matrix-glow);
+}
+
+.alerts-container {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.alert-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 15px;
+    border-radius: 5px;
+    font-weight: 600;
+}
+
+.alert-item.success {
+    background: rgba(0, 255, 0, 0.1);
+    border: 1px solid #00ff00;
+}
+
+.alert-item.warning {
+    background: rgba(255, 165, 0, 0.1);
+    border: 1px solid #ffaa00;
+}
+
+.alert-item.error {
+    background: rgba(255, 0, 0, 0.1);
+    border: 1px solid #ff0000;
+}
+
+.alert-icon {
+    font-size: 1.2rem;
+}
+
+/* Performance Analytics */
+.analytics-content {
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+}
+
+.performance-score {
+    text-align: center;
+}
+
+.score-circle {
+    display: inline-block;
+    width: 120px;
+    height: 120px;
+    border: 3px solid var(--matrix-primary);
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 255, 0, 0.1);
+    box-shadow: var(--matrix-glow);
+}
+
+.score-value {
+    font-size: 2rem;
+    font-weight: 900;
+    text-shadow: var(--matrix-glow);
+}
+
+.score-label {
+    font-size: 0.8rem;
+    color: var(--matrix-secondary);
+    margin-top: 5px;
+}
+
+.predictions h4 {
+    margin-bottom: 15px;
+    font-size: 1.1rem;
+    text-shadow: var(--matrix-glow);
+}
+
+.prediction-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 15px;
+    background: rgba(0, 255, 0, 0.05);
+    border: 1px solid rgba(0, 255, 0, 0.3);
+    border-radius: 5px;
+    margin-bottom: 8px;
+    font-weight: 600;
+}
+
+.prediction-icon {
+    font-size: 1.2rem;
+}
+
+/* Responsive Design */
+@media (max-width: 1200px) {
+    .operational-grid {
+        grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .operational-header {
+        flex-direction: column;
+        gap: 15px;
+        text-align: center;
+    }
+    
+    .operational-controls {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    
+    .operational-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .cluster-overview {
+        grid-template-columns: 1fr;
+    }
+    
+    .pipeline-visualization {
+        gap: 8px;
+    }
+    
+    .pipeline-stage {
+        padding: 8px 12px;
+    }
+}
+
+/* Animations */
+@keyframes pulse {
+    0%, 100% { 
+        opacity: 1; 
+        transform: scale(1); 
+    }
+    50% { 
+        opacity: 0.7; 
+        transform: scale(1.05); 
+    }
+}
+
+@keyframes slideIn {
+    from { 
+        transform: translateY(50px); 
+        opacity: 0; 
+    }
+    to { 
+        transform: translateY(0); 
+        opacity: 1; 
+    }
+}
+
+.operational-card {
+    animation: slideIn 0.6s ease forwards;
+}
+
+.operational-card:nth-child(1) { animation-delay: 0.1s; }
+.operational-card:nth-child(2) { animation-delay: 0.2s; }
+.operational-card:nth-child(3) { animation-delay: 0.3s; }
+.operational-card:nth-child(4) { animation-delay: 0.4s; }
+.operational-card:nth-child(5) { animation-delay: 0.5s; }
+.operational-card:nth-child(6) { animation-delay: 0.6s; } 

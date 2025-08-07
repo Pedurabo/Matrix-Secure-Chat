@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔮 Matrix Secure Chat AI - Enhanced</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: #000;
+            color: #00ff41;
+            overflow: hidden;
+            height: 100vh;
+            position: relative;
+        }
+
+        /* Matrix rain background */
+        #matrix-rain {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Main container */
+        .chat-container {
+            position: relative;
+            z-index: 10;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: rgba(0, 0, 0, 0.8);
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(90deg, #000, #001a00, #000);
+            padding: 15px 20px;
+            border-bottom: 2px solid #00ff41;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.3);
+        }
+
+        .title {
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 0 0 10px #00ff41;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ff0000;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.connected {
+            background: #00ff41;
+        }
+
+        /* Connection controls */
+        .connection-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .btn {
+            background: transparent;
+            border: 2px solid #00ff41;
+            color: #00ff41;
+            padding: 8px 16px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn:hover {
+            background: #00ff41;
+            color: #000;
+            box-shadow: 0 0 15px rgba(0, 255, 65, 0.5);
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Messages area */
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            position: relative;
+        }
+
+        #messages {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            min-height: 100%;
+        }
+
+        .message {
+            background: rgba(0, 26, 0, 0.8);
+            border: 1px solid #00ff41;
+            border-radius: 8px;
+            padding: 15px;
+            max-width: 80%;
+            word-wrap: break-word;
+            position: relative;
+            animation: messageSlideIn 0.3s ease;
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background: rgba(0, 255, 65, 0.1);
+            border-color: #00ff41;
+        }
+
+        .message.ai {
+            align-self: flex-start;
+            background: rgba(0, 26, 0, 0.9);
+            border-color: #00cc33;
+        }
+
+        .message.system {
+            align-self: center;
+            background: rgba(255, 165, 0, 0.1);
+            border-color: #ffa500;
+            max-width: 60%;
+            text-align: center;
+        }
+
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        .message-user {
+            font-weight: bold;
+            color: #00ff41;
+        }
+
+        .message-time {
+            color: #666;
+        }
+
+        .message-content {
+            line-height: 1.5;
+            font-size: 14px;
+        }
+
+        /* Input area */
+        .input-container {
+            background: rgba(0, 0, 0, 0.9);
+            border-top: 2px solid #00ff41;
+            padding: 20px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.2);
+        }
+
+        #messageInput {
+            flex: 1;
+            background: rgba(0, 26, 0, 0.8);
+            border: 2px solid #00ff41;
+            color: #00ff41;
+            padding: 12px 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            border-radius: 5px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        #messageInput:focus {
+            box-shadow: 0 0 15px rgba(0, 255, 65, 0.5);
+            border-color: #00cc33;
+        }
+
+        #messageInput::placeholder {
+            color: #666;
+        }
+
+        /* Monitoring panel */
+        .monitoring-panel {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.9);
+            border: 2px solid #00ff41;
+            border-radius: 8px;
+            padding: 15px;
+            width: 300px;
+            z-index: 100;
+            font-size: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .monitoring-panel h3 {
+            color: #00ff41;
+            margin-bottom: 10px;
+            text-align: center;
+            border-bottom: 1px solid #00ff41;
+            padding-bottom: 5px;
+        }
+
+        .monitoring-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            padding: 3px 0;
+        }
+
+        .monitoring-label {
+            color: #ccc;
+        }
+
+        .monitoring-value {
+            color: #00ff41;
+            font-weight: bold;
+        }
+
+        /* Animations */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        @keyframes messageSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes typing {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .typing-indicator {
+            display: none;
+            align-self: flex-start;
+            background: rgba(0, 26, 0, 0.8);
+            border: 1px solid #00cc33;
+            border-radius: 8px;
+            padding: 15px;
+            color: #00ff41;
+            animation: typing 1.5s infinite;
+        }
+
+        /* Scrollbar styling */
+        .messages-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .messages-container::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        .messages-container::-webkit-scrollbar-thumb {
+            background: #00ff41;
+            border-radius: 4px;
+        }
+
+        .messages-container::-webkit-scrollbar-thumb:hover {
+            background: #00cc33;
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .connection-controls {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+
+            .message {
+                max-width: 95%;
+            }
+
+            .monitoring-panel {
+                width: 90%;
+                right: 5%;
+                left: 5%;
+            }
+        }
+
+        /* Error styling */
+        .error {
+            color: #ff4444;
+            border-color: #ff4444;
+        }
+
+        .success {
+            color: #00ff41;
+            border-color: #00ff41;
+        }
+
+        .warning {
+            color: #ffaa00;
+            border-color: #ffaa00;
+        }
+    </style>
+</head>
+<body>
+    <!-- Matrix rain background -->
+    <div id="matrix-rain"></div>
+
+    <!-- Main chat container -->
+    <div class="chat-container">
+        <!-- Header -->
+        <div class="header">
+            <div class="title">
+                🔮 Matrix Secure Chat AI
+                <span class="version">v2.0 Enhanced</span>
+            </div>
+            <div class="status-indicator">
+                <div class="status-dot" id="statusDot"></div>
+                <span id="statusText">Disconnected</span>
+            </div>
+            <div class="connection-controls">
+                <button class="btn" id="connectBtn">Connect</button>
+                <button class="btn" id="disconnectBtn" disabled>Disconnect</button>
+                <button class="btn" id="clearBtn">Clear</button>
+                <button class="btn" id="testBtn">Test</button>
+            </div>
+        </div>
+
+        <!-- Messages area -->
+        <div class="messages-container">
+            <div id="messages">
+                <!-- Messages will be added here -->
+            </div>
+            <div class="typing-indicator" id="typingIndicator">
+                🔮 AI is thinking...
+            </div>
+        </div>
+
+        <!-- Input area -->
+        <div class="input-container">
+            <input type="text" id="messageInput" placeholder="Enter your message..." disabled>
+            <button class="btn" id="sendBtn" disabled>Send</button>
+        </div>
+    </div>
+
+    <!-- Monitoring panel -->
+    <div class="monitoring-panel">
+        <h3>📊 System Monitor</h3>
+        <div class="monitoring-item">
+            <span class="monitoring-label">Connection:</span>
+            <span class="monitoring-value" id="monitorConnection">Disconnected</span>
+        </div>
+        <div class="monitoring-item">
+            <span class="monitoring-label">Messages Sent:</span>
+            <span class="monitoring-value" id="monitorSent">0</span>
+        </div>
+        <div class="monitoring-item">
+            <span class="monitoring-label">Messages Received:</span>
+            <span class="monitoring-value" id="monitorReceived">0</span>
+        </div>
+        <div class="monitoring-item">
+            <span class="monitoring-label">Uptime:</span>
+            <span class="monitoring-value" id="monitorUptime">00:00:00</span>
+        </div>
+        <div class="monitoring-item">
+            <span class="monitoring-label">Latency:</span>
+            <span class="monitoring-value" id="monitorLatency">--</span>
+        </div>
+        <div class="monitoring-item">
+            <span class="monitoring-label">Errors:</span>
+            <span class="monitoring-value" id="monitorErrors">0</span>
+        </div>
+    </div>
+
+    <!-- GPU-accelerated numeric rain using PixiJS -->
+    <script src="https://cdn.jsdelivr.net/npm/pixi.js@7/dist/pixi.min.js"></script>
+    <script>
+        // Global variables
+        let websocket = null;
+        let isConnected = false;
+        let messageCount = 0;
+        let startTime = Date.now();
+        let errorCount = 0;
+        let reconnectAttempts = 0;
+        const maxReconnectAttempts = 5;
+        const reconnectDelay = 2000;
+
+        // DOM elements
+        const connectBtn = document.getElementById('connectBtn');
+        const disconnectBtn = document.getElementById('disconnectBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const testBtn = document.getElementById('testBtn');
+        const sendBtn = document.getElementById('sendBtn');
+        const messageInput = document.getElementById('messageInput');
+        const messages = document.getElementById('messages');
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        const typingIndicator = document.getElementById('typingIndicator');
+
+        // Monitoring elements
+        const monitorConnection = document.getElementById('monitorConnection');
+        const monitorSent = document.getElementById('monitorSent');
+        const monitorReceived = document.getElementById('monitorReceived');
+        const monitorUptime = document.getElementById('monitorUptime');
+        const monitorLatency = document.getElementById('monitorLatency');
+        const monitorErrors = document.getElementById('monitorErrors');
+
+        // Enhanced Matrix rain effect
+        function createNumericRain(app, count) {
+            const streams = [];
+            
+            // Multiple layers for infinite depth effect
+            const layers = 3;
+            const streamsPerLayer = Math.ceil(count / layers);
+            
+            for (let layer = 0; layer < layers; layer++) {
+                const layerCount = Math.min(streamsPerLayer, count - layer * streamsPerLayer);
+                const columns = Math.ceil(Math.sqrt(layerCount * 1.2));
+                const columnWidth = app.renderer.width / columns;
+                const rowHeight = 12; // Very tight row spacing
+                
+                // Agent Smith/Cypher feel colors
+                const colors = [0x00ff41, 0x00cc33, 0x009922]; // Green to dark green
+                const color = colors[layer % colors.length];
+
+                for (let i = 0; i < layerCount; i++) {
+                    const column = i % columns;
+                    const row = Math.floor(i / columns);
+                    
+                    // Smaller, focused font sizes - won't distract from workspace
+                    const fontSize = 8 + (layer * 2) + Math.random() * 4; // 8-18px (much smaller)
+                    
+                    const text = new PIXI.Text('0', { 
+                        fontFamily: 'monospace', 
+                        fontSize: fontSize,
+                        fontWeight: 'bold',
+                        fill: color,
+                        align: 'center',
+                        stroke: 0x000000,
+                        strokeThickness: 0.5
+                    });
+                    
+                    // Perfect grid positioning with slight variation
+                    text.x = column * columnWidth + (columnWidth * 0.05);
+                    text.y = -row * rowHeight - Math.random() * app.renderer.height;
+                    text.alpha = 0.6 - (layer * 0.1); // More subtle alpha
+                    
+                    // Agent Smith speed - faster and more aggressive
+                    const speed = 8 + (layer * 3) + Math.random() * 12; // 8-32 pixels/frame
+                    
+                    streams.push({ 
+                        node: text, 
+                        speed, 
+                        frame: 0, 
+                        digit: Math.floor(Math.random()*10), 
+                        digitEvery: 1, // Maximum speed
+                        column,
+                        originalX: text.x,
+                        layer,
+                        color,
+                        fontSize,
+                        takeoverMode: Math.random() > 0.8, // Fewer takeover effects
+                        takeoverTimer: 0
+                    });
+                    app.stage.addChild(text);
+                }
+            }
+            
+            app.ticker.add(() => {
+                for (const s of streams) {
+                    s.node.y += s.speed;
+                    s.frame++;
+                    s.takeoverTimer++;
+                    
+                    // Agent Smith digit cycling - maximum intensity
+                    if (s.frame % s.digitEvery === 0) {
+                        s.digit = (s.digit + 1) % 10;
+                        s.node.text = String(s.digit);
+                        
+                        // Subtle takeover mode - occasional size changes and color shifts
+                        if (s.takeoverMode && s.takeoverTimer % 60 === 0) {
+                            s.node.fontSize = s.fontSize + (Math.random() - 0.5) * 2; // Smaller changes
+                            s.node.tint = Math.random() > 0.5 ? 0x00ff41 : 0x00cc33;
+                        }
+                    }
+                    
+                    // Reset with Agent Smith precision
+                    if (s.node.y > app.renderer.height + 30) {
+                        s.node.y = -30;
+                        s.node.x = s.originalX; // Perfect column alignment
+                        s.takeoverTimer = 0;
+                        
+                        // Occasionally change layer for dynamic effect
+                        if (Math.random() > 0.98) {
+                            s.layer = (s.layer + 1) % layers;
+                            s.node.alpha = 0.6 - (s.layer * 0.1);
+                        }
+                    }
+                }
+            });
+        }
+
+        function initPixiRains() {
+            // Background (full-screen Agent Smith takeover)
+            const bgApp = new PIXI.Application({ 
+                resizeTo: window, 
+                backgroundAlpha: 0, 
+                antialias: true,
+                resolution: window.devicePixelRatio || 1
+            });
+            bgApp.view.style.position = 'fixed';
+            bgApp.view.style.top = '0';
+            bgApp.view.style.left = '0';
+            bgApp.view.style.zIndex = '0';
+            bgApp.view.style.pointerEvents = 'none';
+            document.body.insertBefore(bgApp.view, document.body.firstChild);
+            createNumericRain(bgApp, 1200); // Massive Agent Smith takeover
+
+            // Inner overlay (messages workspace - Cypher's steak scene)
+            const messagesEl = document.getElementById('messages');
+            const innerApp = new PIXI.Application({ 
+                width: messagesEl.clientWidth, 
+                height: messagesEl.clientHeight, 
+                backgroundAlpha: 0, 
+                antialias: true,
+                resolution: window.devicePixelRatio || 1
+            });
+            innerApp.view.style.position = 'absolute';
+            innerApp.view.style.top = '0';
+            innerApp.view.style.left = '0';
+            innerApp.view.style.width = '100%';
+            innerApp.view.style.height = '100%';
+            innerApp.view.style.pointerEvents = 'none';
+            messagesEl.appendChild(innerApp.view);
+            createNumericRain(innerApp, 400); // Dense inner takeover
+
+            const ro = new ResizeObserver(() => {
+                innerApp.renderer.resize(messagesEl.clientWidth, messagesEl.clientHeight);
+            });
+            ro.observe(messagesEl);
+        }
+
+        // Initialize Matrix rain
+        if (window.PIXI) {
+            initPixiRains();
+        } else {
+            window.addEventListener('load', initPixiRains);
+        }
+
+        // Enhanced WebSocket connection management
+        function connect() {
+            if (isConnected) return;
+
+            try {
+                logMessage('system', '🔮 Attempting to connect to Matrix server...');
+                updateStatus('Connecting...', 'warning');
+
+                websocket = new WebSocket('ws://localhost:8081');
+
+                websocket.onopen = function(event) {
+                    isConnected = true;
+                    reconnectAttempts = 0;
+                    updateStatus('Connected', 'success');
+                    logMessage('system', '✅ Successfully connected to Matrix server');
+                    
+                    // Enable input and buttons
+                    messageInput.disabled = false;
+                    sendBtn.disabled = false;
+                    connectBtn.disabled = true;
+                    disconnectBtn.disabled = false;
+                    
+                    // Send initial ping
+                    sendPing();
+                };
+
+                websocket.onmessage = function(event) {
+                    try {
+                        const data = JSON.parse(event.data);
+                        handleIncomingMessage(data);
+                    } catch (error) {
+                        logError('Failed to parse message: ' + error.message);
+                    }
+                };
+
+                websocket.onclose = function(event) {
+                    isConnected = false;
+                    updateStatus('Disconnected', 'error');
+                    logMessage('system', '❌ Connection to Matrix server lost');
+                    
+                    // Disable input and buttons
+                    messageInput.disabled = true;
+                    sendBtn.disabled = true;
+                    connectBtn.disabled = false;
+                    disconnectBtn.disabled = true;
+                    
+                    // Auto-reconnect logic
+                    if (reconnectAttempts < maxReconnectAttempts) {
+                        reconnectAttempts++;
+                        logMessage('system', `🔄 Attempting to reconnect (${reconnectAttempts}/${maxReconnectAttempts})...`);
+                        setTimeout(connect, reconnectDelay);
+                    } else {
+                        logMessage('system', '❌ Max reconnection attempts reached. Please connect manually.');
+                    }
+                };
+
+                websocket.onerror = function(error) {
+                    logError('WebSocket error: ' + error);
+                    updateStatus('Error', 'error');
+                };
+
+            } catch (error) {
+                logError('Connection error: ' + error.message);
+                updateStatus('Error', 'error');
+            }
+        }
+
+        function disconnect() {
+            if (websocket) {
+                websocket.close();
+                websocket = null;
+            }
+            isConnected = false;
+            updateStatus('Disconnected', 'error');
+            logMessage('system', '🔌 Manually disconnected from Matrix server');
+        }
+
+        function sendMessage(message) {
+            if (!isConnected || !websocket) {
+                logMessage('system', '❌ Not connected to server');
+                return;
+            }
+
+            try {
+                const messageData = {
+                    type: 'chat',
+                    message: message,
+                    user_id: 'matrix_user',
+                    timestamp: new Date().toISOString(),
+                    metadata: {
+                        client: 'matrix_chat_final',
+                        version: '2.0'
+                    }
+                };
+
+                websocket.send(JSON.stringify(messageData));
+                
+                // Add user message to chat
+                addMessage('user', message, 'matrix_user');
+                
+                // Update monitoring
+                messageCount++;
+                updateMonitoring();
+                
+                // Show typing indicator
+                showTypingIndicator();
+                
+            } catch (error) {
+                logError('Failed to send message: ' + error.message);
+            }
+        }
+
+        function handleIncomingMessage(data) {
+            try {
+                const { type, message, user_id, timestamp, metadata } = data;
+                
+                switch (type) {
+                    case 'chat':
+                        addMessage('ai', message, user_id || 'ai_assistant');
+                        hideTypingIndicator();
+                        break;
+                    case 'system':
+                        addMessage('system', message, user_id || 'system');
+                        break;
+                    case 'error':
+                        logError('Server error: ' + message);
+                        break;
+                    case 'pong':
+                        updateLatency(Date.now() - metadata.ping_time);
+                        break;
+                    default:
+                        addMessage('system', `Unknown message type: ${type}`, 'system');
+                }
+                
+                // Update monitoring
+                updateMonitoring();
+                
+            } catch (error) {
+                logError('Failed to handle incoming message: ' + error.message);
+            }
+        }
+
+        function addMessage(type, content, user) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            
+            const timestamp = new Date().toLocaleTimeString();
+            
+            messageDiv.innerHTML = `
+                <div class="message-header">
+                    <span class="message-user">${user}</span>
+                    <span class="message-time">${timestamp}</span>
+                </div>
+                <div class="message-content">${content}</div>
+            `;
+            
+            messages.appendChild(messageDiv);
+            messages.scrollTop = messages.scrollHeight;
+        }
+
+        function logMessage(type, message) {
+            addMessage(type, message, 'system');
+        }
+
+        function logError(message) {
+            errorCount++;
+            addMessage('system', `❌ ${message}`, 'system');
+            updateMonitoring();
+        }
+
+        function updateStatus(text, type) {
+            statusText.textContent = text;
+            statusDot.className = `status-dot ${type}`;
+            monitorConnection.textContent = text;
+        }
+
+        function showTypingIndicator() {
+            typingIndicator.style.display = 'block';
+            messages.scrollTop = messages.scrollHeight;
+        }
+
+        function hideTypingIndicator() {
+            typingIndicator.style.display = 'none';
+        }
+
+        function sendPing() {
+            if (isConnected && websocket) {
+                const pingData = {
+                    type: 'system',
+                    command: 'ping',
+                    timestamp: Date.now()
+                };
+                websocket.send(JSON.stringify(pingData));
+            }
+        }
+
+        function updateLatency(latency) {
+            monitorLatency.textContent = `${latency}ms`;
+        }
+
+        function updateMonitoring() {
+            monitorSent.textContent = messageCount;
+            monitorReceived.textContent = messages.children.length;
+            monitorErrors.textContent = errorCount;
+        }
+
+        function updateUptime() {
+            const uptime = Date.now() - startTime;
+            const hours = Math.floor(uptime / 3600000);
+            const minutes = Math.floor((uptime % 3600000) / 60000);
+            const seconds = Math.floor((uptime % 60000) / 1000);
+            monitorUptime.textContent = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function clearMessages() {
+            messages.innerHTML = '';
+            messageCount = 0;
+            updateMonitoring();
+            logMessage('system', '🗑️ Chat history cleared');
+        }
+
+        function runTests() {
+            logMessage('system', '🧪 Running system tests...');
+            
+            // Test 1: Connection
+            if (isConnected) {
+                logMessage('system', '✅ Connection test: PASSED');
+            } else {
+                logMessage('system', '❌ Connection test: FAILED');
+            }
+            
+            // Test 2: Message sending
+            if (messageInput && sendBtn) {
+                logMessage('system', '✅ UI elements test: PASSED');
+            } else {
+                logMessage('system', '❌ UI elements test: FAILED');
+            }
+            
+            // Test 3: Matrix rain
+            if (window.PIXI) {
+                logMessage('system', '✅ Matrix rain test: PASSED');
+            } else {
+                logMessage('system', '❌ Matrix rain test: FAILED');
+            }
+            
+            logMessage('system', '🧪 System tests completed');
+        }
+
+        // Event listeners with enhanced error handling
+        connectBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            connect();
+        });
+
+        disconnectBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            disconnect();
+        });
+
+        clearBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            clearMessages();
+        });
+
+        testBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            runTests();
+        });
+
+        sendBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const message = messageInput.value.trim();
+            if (message) {
+                sendMessage(message);
+                messageInput.value = '';
+            }
+        });
+
+        messageInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                const message = messageInput.value.trim();
+                if (message) {
+                    sendMessage(message);
+                    messageInput.value = '';
+                }
+            }
+        });
+
+        // Periodic updates
+        setInterval(updateUptime, 1000);
+        setInterval(() => {
+            if (isConnected) {
+                sendPing();
+            }
+        }, 30000); // Send ping every 30 seconds
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            logMessage('system', '🔮 Matrix Secure Chat AI v2.0 Enhanced initialized');
+            logMessage('system', '📊 Monitoring and logging systems active');
+            logMessage('system', '🎯 Click "Connect" to establish Matrix connection');
+            updateMonitoring();
+        });
+
+        // Handle page unload
+        window.addEventListener('beforeunload', function() {
+            if (websocket) {
+                websocket.close();
+            }
+        });
+
+        // Enhanced error handling
+        window.addEventListener('error', function(e) {
+            logError('JavaScript error: ' + e.message);
+        });
+
+        window.addEventListener('unhandledrejection', function(e) {
+            logError('Unhandled promise rejection: ' + e.reason);
+        });
+    </script>
+</body>
+</html> 

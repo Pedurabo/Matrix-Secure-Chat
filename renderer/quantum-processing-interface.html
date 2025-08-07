@@ -1428,6 +1428,63 @@
     <script src="js/quantum-core/theme-manager.js"></script>
     
     <script>
+        // Global variables
+        let currentCircuit = [];
+        let qubitCount = 2;
+        let connectionStatus = 'disconnected';
+        let executionHistory = [];
+        let currentTheme = 'dark';
+        let realTimeProcessing = false;
+        let quantumState = { qubits: [0, 0], state: '|00⟩' };
+
+        // Theme management
+        const themes = {
+            dark: {
+                primary: '#1a1a2e',
+                secondary: '#16213e',
+                accent: '#0f3460',
+                highlight: '#e94560',
+                text: '#ffffff',
+                textSecondary: '#b0b0b0',
+                border: '#2a2a3e',
+                background: '#0f0f23',
+                surface: '#1a1a2e'
+            },
+            light: {
+                primary: '#ffffff',
+                secondary: '#f8fafc',
+                accent: '#3b82f6',
+                highlight: '#1d4ed8',
+                text: '#1e293b',
+                textSecondary: '#64748b',
+                border: '#e2e8f0',
+                background: '#ffffff',
+                surface: '#f8fafc'
+            },
+            matrix: {
+                primary: '#000000',
+                secondary: '#0a0a0a',
+                accent: '#00ff00',
+                highlight: '#00cc00',
+                text: '#00ff00',
+                textSecondary: '#00cc00',
+                border: '#00ff00',
+                background: '#000000',
+                surface: '#0a0a0a'
+            },
+            cyberpunk: {
+                primary: '#0a0a0a',
+                secondary: '#1a1a1a',
+                accent: '#00ff88',
+                highlight: '#ff0080',
+                text: '#ffffff',
+                textSecondary: '#00ff88',
+                border: '#00ff88',
+                background: '#000000',
+                surface: '#0a0a0a'
+            }
+        };
+
         // Tab switching functionality
         function switchTab(tabName) {
             // Hide all tab contents
@@ -1447,31 +1504,604 @@
             event.target.classList.add('active');
         }
 
-        // Initialize all components when page loads
+        // Theme management
+        function initializeThemeManager() {
+            const themeToggle = document.getElementById('theme-toggle');
+            if (themeToggle) {
+                themeToggle.addEventListener('click', () => {
+                    const themeSelector = document.querySelector('.theme-selector');
+                    if (themeSelector) {
+                        themeSelector.style.display = themeSelector.style.display === 'none' ? 'block' : 'none';
+                    }
+                });
+            }
+
+            // Theme option click handlers
+            document.querySelectorAll('.theme-option').forEach(option => {
+                option.addEventListener('click', () => {
+                    const themeName = option.dataset.theme;
+                    applyTheme(themeName);
+                    
+                    // Update active state
+                    document.querySelectorAll('.theme-option').forEach(opt => opt.classList.remove('active'));
+                    option.classList.add('active');
+                });
+            });
+
+            // Close theme selector
+            const closeBtn = document.querySelector('.theme-close-btn');
+            if (closeBtn) {
+                closeBtn.addEventListener('click', () => {
+                    document.querySelector('.theme-selector').style.display = 'none';
+                });
+            }
+        }
+
+        function applyTheme(themeName) {
+            const theme = themes[themeName];
+            if (!theme) return;
+
+            const root = document.documentElement;
+            Object.keys(theme).forEach(key => {
+                root.style.setProperty(`--${key}`, theme[key]);
+            });
+
+            currentTheme = themeName;
+            showNotification(`Theme changed to ${themeName}`, 'success');
+        }
+
+        // Circuit management
+        function createCircuit() {
+            const circuitName = document.getElementById('circuitNameInput').value || 'My Quantum Circuit';
+            const qubitCountInput = document.getElementById('qubitCountInput');
+            qubitCount = parseInt(qubitCountInput.value);
+            
+            currentCircuit = {
+                name: circuitName,
+                qubits: qubitCount,
+                gates: [],
+                created: new Date()
+            };
+
+            updateCircuitDisplay();
+            updateQubitDisplay();
+            showNotification(`Circuit "${circuitName}" created with ${qubitCount} qubits`, 'success');
+        }
+
+        function addGate() {
+            if (!currentCircuit) {
+                showNotification('Please create a circuit first', 'error');
+                return;
+            }
+
+            const gateType = document.getElementById('gateTypeSelect').value;
+            const targetQubit = parseInt(document.getElementById('targetQubitInput').value);
+            const controlQubit = document.getElementById('controlQubitInput').value;
+
+            if (targetQubit >= qubitCount) {
+                showNotification('Target qubit out of range', 'error');
+                return;
+            }
+
+            const gate = {
+                type: gateType,
+                target: targetQubit,
+                control: controlQubit ? parseInt(controlQubit) : null,
+                timestamp: new Date()
+            };
+
+            currentCircuit.gates.push(gate);
+            updateCircuitDisplay();
+            showNotification(`Added ${gateType} gate to qubit ${targetQubit}`, 'success');
+        }
+
+        function executeCircuit() {
+            if (!currentCircuit || currentCircuit.gates.length === 0) {
+                showNotification('No circuit to execute', 'error');
+                return;
+            }
+
+            const executionStatus = document.getElementById('executionStatus');
+            executionStatus.textContent = 'Status: Executing...';
+            executionStatus.className = 'execution-status executing';
+
+            // Simulate execution
+            setTimeout(() => {
+                const results = simulateCircuitExecution();
+                updateResultsDisplay(results);
+                updateExecutionHistory();
+                
+                executionStatus.textContent = 'Status: Completed';
+                executionStatus.className = 'execution-status completed';
+                
+                showNotification('Circuit executed successfully', 'success');
+            }, 2000);
+        }
+
+        function simulateCircuitExecution() {
+            const results = {
+                executionTime: (Math.random() * 0.1 + 0.05).toFixed(3),
+                measurements: [],
+                statistics: {
+                    ones: 0,
+                    zeros: 0
+                }
+            };
+
+            // Generate random measurements
+            for (let i = 0; i < qubitCount; i++) {
+                const measurement = Math.random() > 0.5 ? 1 : 0;
+                results.measurements.push(measurement);
+                if (measurement === 1) results.statistics.ones++;
+                else results.statistics.zeros++;
+            }
+
+            return results;
+        }
+
+        function clearCircuit() {
+            currentCircuit = null;
+            updateCircuitDisplay();
+            updateQubitDisplay();
+            showNotification('Circuit cleared', 'info');
+        }
+
+        function loadAlgorithm() {
+            const algorithm = document.getElementById('algorithmSelect').value;
+            if (algorithm === 'Custom') {
+                showNotification('Please create a custom algorithm', 'info');
+                return;
+            }
+
+            // Load predefined algorithm
+            const algorithms = {
+                'Bell State': [
+                    { type: 'H', target: 0, control: null },
+                    { type: 'CNOT', target: 1, control: 0 }
+                ],
+                'Quantum Teleportation': [
+                    { type: 'H', target: 0, control: null },
+                    { type: 'CNOT', target: 1, control: 0 },
+                    { type: 'H', target: 0, control: null },
+                    { type: 'CNOT', target: 2, control: 0 },
+                    { type: 'H', target: 1, control: null }
+                ]
+            };
+
+            if (algorithms[algorithm]) {
+                currentCircuit = {
+                    name: algorithm,
+                    qubits: 2,
+                    gates: algorithms[algorithm],
+                    created: new Date()
+                };
+                qubitCount = 2;
+                document.getElementById('qubitCountInput').value = '2';
+                
+                updateCircuitDisplay();
+                updateQubitDisplay();
+                showNotification(`${algorithm} algorithm loaded`, 'success');
+            }
+        }
+
+        function optimizeCircuit() {
+            if (!currentCircuit) {
+                showNotification('No circuit to optimize', 'error');
+                return;
+            }
+
+            showNotification('Circuit optimization in progress...', 'info');
+            
+            setTimeout(() => {
+                const originalGates = currentCircuit.gates.length;
+                // Simulate optimization by removing some gates
+                currentCircuit.gates = currentCircuit.gates.filter((_, index) => index % 2 === 0);
+                const optimizedGates = currentCircuit.gates.length;
+                
+                updateCircuitDisplay();
+                showNotification(`Circuit optimized: ${originalGates} → ${optimizedGates} gates`, 'success');
+            }, 1500);
+        }
+
+        function measureQubit() {
+            const qubitIndex = parseInt(document.getElementById('measureQubitInput').value);
+            if (qubitIndex >= qubitCount) {
+                showNotification('Qubit index out of range', 'error');
+                return;
+            }
+
+            const measurement = Math.random() > 0.5 ? 1 : 0;
+            showNotification(`Qubit ${qubitIndex} measured: ${measurement}`, 'success');
+        }
+
+        function entangleQubits() {
+            const qubit1 = parseInt(document.getElementById('entangleQubit1Input').value);
+            const qubit2 = parseInt(document.getElementById('entangleQubit2Input').value);
+            
+            if (qubit1 >= qubitCount || qubit2 >= qubitCount) {
+                showNotification('Qubit indices out of range', 'error');
+                return;
+            }
+
+            if (qubit1 === qubit2) {
+                showNotification('Cannot entangle a qubit with itself', 'error');
+                return;
+            }
+
+            showNotification(`Qubits ${qubit1} and ${qubit2} entangled successfully`, 'success');
+        }
+
+        function startRealTimeProcessing() {
+            realTimeProcessing = true;
+            showNotification('Real-time processing started', 'success');
+            
+            // Simulate real-time updates
+            const interval = setInterval(() => {
+                if (!realTimeProcessing) {
+                    clearInterval(interval);
+                    return;
+                }
+                
+                // Update quantum state randomly
+                quantumState.qubits = quantumState.qubits.map(() => Math.random() > 0.5 ? 1 : 0);
+                updateQuantumVisualization();
+            }, 1000);
+        }
+
+        function stopRealTimeProcessing() {
+            realTimeProcessing = false;
+            showNotification('Real-time processing stopped', 'info');
+        }
+
+        function getSystemStatus() {
+            const status = {
+                teams: [
+                    { name: 'Team 1: Core Dev', status: 'ACTIVE', tasks: 2 },
+                    { name: 'Team 2: Research', status: 'BUSY', tasks: 2 },
+                    { name: 'Team 3: Architecture', status: 'ACTIVE', tasks: 2 }
+                ],
+                system: {
+                    uptime: '2h 15m 30s',
+                    utilization: '78.5%',
+                    activeConnections: 12,
+                    quantumCores: 4
+                }
+            };
+
+            updateSystemStatusDisplay(status);
+            showNotification('System status retrieved', 'success');
+        }
+
+        function getTeamStatus() {
+            const teamStatus = {
+                totalTeams: 3,
+                activeTeams: 2,
+                totalTasks: 6,
+                completedTasks: 3,
+                criticalTasks: 2
+            };
+
+            updateTeamStatusDisplay(teamStatus);
+            showNotification('Team status retrieved', 'success');
+        }
+
+        // Display updates
+        function updateCircuitDisplay() {
+            const display = document.getElementById('circuitDisplay');
+            if (!display) return;
+
+            if (!currentCircuit) {
+                display.innerHTML = '<p>No circuit created</p>';
+                return;
+            }
+
+            let html = `<h4>${currentCircuit.name}</h4>`;
+            html += `<p><strong>Qubits:</strong> ${currentCircuit.qubits}</p>`;
+            html += `<p><strong>Gates:</strong> ${currentCircuit.gates.length}</p>`;
+            
+            if (currentCircuit.gates.length > 0) {
+                html += '<div class="gate-list">';
+                currentCircuit.gates.forEach((gate, index) => {
+                    const controlText = gate.control !== null ? ` (control: ${gate.control})` : '';
+                    html += `<div class="gate-item">${index + 1}. ${gate.type} → Qubit ${gate.target}${controlText}</div>`;
+                });
+                html += '</div>';
+            }
+
+            display.innerHTML = html;
+        }
+
+        function updateQubitDisplay() {
+            const display = document.getElementById('qubitDisplay');
+            if (!display) return;
+
+            let html = `<p><strong>Qubits:</strong> ${qubitCount}</p>`;
+            html += '<div class="qubit-visualization">';
+            
+            for (let i = 0; i < qubitCount; i++) {
+                const state = quantumState.qubits[i] || 0;
+                html += `<div class="qubit">|${state}⟩</div>`;
+            }
+            
+            html += '</div>';
+            display.innerHTML = html;
+        }
+
+        function updateResultsDisplay(results) {
+            const display = document.getElementById('resultsDisplay');
+            if (!display || !results) return;
+
+            let html = '<h4>Execution Results</h4>';
+            html += `<p><strong>Execution Time:</strong> ${results.executionTime}s</p>`;
+            html += `<p><strong>Measurements:</strong> [${results.measurements.join(', ')}]</p>`;
+            html += `<p><strong>Statistics:</strong> ${results.statistics.ones} ones, ${results.statistics.zeros} zeros</p>`;
+            
+            display.innerHTML = html;
+        }
+
+        function updateExecutionHistory() {
+            const history = document.getElementById('executionHistory');
+            if (!history) return;
+
+            const execution = {
+                timestamp: new Date().toLocaleTimeString(),
+                circuit: currentCircuit?.name || 'Unknown',
+                gates: currentCircuit?.gates.length || 0,
+                status: 'Completed'
+            };
+
+            executionHistory.unshift(execution);
+            if (executionHistory.length > 10) {
+                executionHistory.pop();
+            }
+
+            let html = '';
+            executionHistory.forEach(exec => {
+                html += `<div class="history-item">${exec.timestamp} - ${exec.circuit} (${exec.gates} gates) - ${exec.status}</div>`;
+            });
+
+            if (executionHistory.length === 0) {
+                html = '<p>No executions yet</p>';
+            }
+
+            history.innerHTML = html;
+        }
+
+        function updateSystemStatusDisplay(status) {
+            const display = document.getElementById('systemStatus');
+            if (!display) return;
+
+            let html = '<h4>System Information</h4>';
+            html += `<p><strong>Uptime:</strong> ${status.system.uptime}</p>`;
+            html += `<p><strong>Utilization:</strong> ${status.system.utilization}</p>`;
+            html += `<p><strong>Active Connections:</strong> ${status.system.activeConnections}</p>`;
+            html += `<p><strong>Quantum Cores:</strong> ${status.system.quantumCores}</p>`;
+            
+            html += '<h4>Team Status</h4>';
+            status.teams.forEach(team => {
+                html += `<div class="status-item">${team.name}: ${team.status} (${team.tasks} tasks)</div>`;
+            });
+
+            display.innerHTML = html;
+        }
+
+        function updateTeamStatusDisplay(status) {
+            const display = document.getElementById('teamStatus');
+            if (!display) return;
+
+            let html = '<h4>Team Overview</h4>';
+            html += `<p><strong>Total Teams:</strong> ${status.totalTeams}</p>`;
+            html += `<p><strong>Active Teams:</strong> ${status.activeTeams}</p>`;
+            html += `<p><strong>Total Tasks:</strong> ${status.totalTasks}</p>`;
+            html += `<p><strong>Completed Tasks:</strong> ${status.completedTasks}</p>`;
+            html += `<p><strong>Critical Tasks:</strong> ${status.criticalTasks}</p>`;
+
+            display.innerHTML = html;
+        }
+
+        function updateQuantumVisualization() {
+            const canvas = document.getElementById('quantumStateCanvas');
+            if (!canvas) return;
+
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width;
+            const height = canvas.height;
+
+            // Clear canvas
+            ctx.fillStyle = '#0a0a0a';
+            ctx.fillRect(0, 0, width, height);
+
+            // Draw quantum state visualization
+            ctx.strokeStyle = '#00ff88';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            
+            // Draw state vector representation
+            for (let i = 0; i < qubitCount; i++) {
+                const x = (i + 1) * (width / (qubitCount + 1));
+                const y = height / 2;
+                const radius = 30;
+                
+                ctx.beginPath();
+                ctx.arc(x, y, radius, 0, 2 * Math.PI);
+                ctx.stroke();
+                
+                ctx.fillStyle = '#00ff88';
+                ctx.font = '16px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(`|${quantumState.qubits[i] || 0}⟩`, x, y + 5);
+            }
+        }
+
+        function updateConnectionStatus() {
+            const statusElement = document.getElementById('connectionStatus');
+            if (!statusElement) return;
+
+            if (connectionStatus === 'connected') {
+                statusElement.textContent = '🟢 Connected to Quantum Server';
+                statusElement.className = 'status-indicator connected';
+            } else if (connectionStatus === 'connecting') {
+                statusElement.textContent = '🟡 Connecting to Quantum Server...';
+                statusElement.className = 'status-indicator';
+            } else {
+                statusElement.textContent = '🔴 Disconnected from Quantum Server';
+                statusElement.className = 'status-indicator disconnected';
+            }
+        }
+
+        // Circuit simulator functions
+        function simulateCircuit() {
+            showNotification('Circuit simulation started', 'info');
+            setTimeout(() => {
+                document.getElementById('simulationResults').style.display = 'block';
+                showNotification('Circuit simulation completed', 'success');
+            }, 1000);
+        }
+
+        function clearCircuit() {
+            currentCircuit = null;
+            updateCircuitDisplay();
+            document.getElementById('simulationResults').style.display = 'none';
+            showNotification('Circuit cleared', 'info');
+        }
+
+        function exportCircuit() {
+            if (!currentCircuit) {
+                showNotification('No circuit to export', 'error');
+                return;
+            }
+
+            const dataStr = JSON.stringify(currentCircuit, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `${currentCircuit.name}.json`;
+            link.click();
+            
+            showNotification('Circuit exported successfully', 'success');
+        }
+
+        function importCircuit() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        try {
+                            currentCircuit = JSON.parse(e.target.result);
+                            qubitCount = currentCircuit.qubits;
+                            updateCircuitDisplay();
+                            updateQubitDisplay();
+                            showNotification('Circuit imported successfully', 'success');
+                        } catch (error) {
+                            showNotification('Invalid circuit file', 'error');
+                        }
+                    };
+                    reader.readAsText(file);
+                }
+            };
+            input.click();
+        }
+
+        function setQubits(count) {
+            qubitCount = parseInt(count);
+            updateQubitDisplay();
+            showNotification(`Qubit count set to ${count}`, 'info');
+        }
+
+        // State manager functions
+        function changeVisualizationMode(mode) {
+            showNotification(`Visualization mode changed to ${mode}`, 'info');
+        }
+
+        function exportStates() {
+            showNotification('Quantum states exported', 'success');
+        }
+
+        function importStates() {
+            showNotification('Quantum states imported', 'success');
+        }
+
+        // Notification system
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            if (notification) {
+                notification.textContent = message;
+                notification.className = `notification show ${type}`;
+                
+                setTimeout(() => {
+                    notification.classList.remove('show');
+                }, 3000);
+            }
+        }
+
+        // Initialize everything when page loads
         document.addEventListener('DOMContentLoaded', () => {
             console.log('🚀 Initializing Quantum Processing Interface...');
             
             // Initialize theme manager
-            if (window.themeManager) {
-                window.themeManager.initialize();
-            }
+            initializeThemeManager();
             
-            // Initialize team dashboard
-            if (window.quantumDashboard) {
-                window.quantumDashboard.initialize();
-            }
-            
-            // Initialize circuit simulator
-            if (window.quantumSimulator) {
-                window.quantumSimulator.initialize();
-            }
-            
-            // Initialize state manager
-            if (window.quantumStateManager) {
-                window.quantumStateManager.initialize();
-            }
+            // Set up event listeners for all buttons
+            const buttons = {
+                'createCircuitBtn': createCircuit,
+                'clearCircuitBtn': clearCircuit,
+                'executeCircuitBtn': executeCircuit,
+                'addGateBtn': addGate,
+                'loadAlgorithmBtn': loadAlgorithm,
+                'optimizeCircuitBtn': optimizeCircuit,
+                'measureQubitBtn': measureQubit,
+                'entangleQubitsBtn': entangleQubits,
+                'startRealTimeBtn': startRealTimeProcessing,
+                'stopRealTimeBtn': stopRealTimeProcessing,
+                'getSystemStatusBtn': getSystemStatus,
+                'getTeamStatusBtn': getTeamStatus
+            };
+
+            Object.keys(buttons).forEach(buttonId => {
+                const button = document.getElementById(buttonId);
+                if (button) {
+                    button.addEventListener('click', buttons[buttonId]);
+                }
+            });
+
+            // Set up gate palette
+            document.querySelectorAll('.gate-palette-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    document.querySelectorAll('.gate-palette-item').forEach(i => i.classList.remove('selected'));
+                    item.classList.add('selected');
+                    showNotification(`Selected gate: ${item.dataset.gateType}`, 'info');
+                });
+            });
+
+            // Set up state selection
+            document.querySelectorAll('.state-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    document.querySelectorAll('.state-item').forEach(i => i.classList.remove('selected'));
+                    item.classList.add('selected');
+                    showNotification(`Selected state: ${item.querySelector('.state-name').textContent}`, 'info');
+                });
+            });
+
+            // Initialize displays
+            updateCircuitDisplay();
+            updateQubitDisplay();
+            updateConnectionStatus();
+            updateQuantumVisualization();
+
+            // Simulate connection
+            setTimeout(() => {
+                connectionStatus = 'connected';
+                updateConnectionStatus();
+            }, 2000);
             
             console.log('✅ Quantum Processing Interface initialized successfully!');
+            showNotification('Quantum Processing Interface ready!', 'success');
         });
 
         // Global notification function

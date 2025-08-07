@@ -1,264 +1,249 @@
-# 🧠 Neural Network AI - Enterprise Intelligence Platform
+# 🔮 Matrix Secure Chat
 
-[![GitHub release](https://img.shields.io/github/release/Pedurabo/Neural-Network-AI.svg)](https://github.com/Pedurabo/Neural-Network-AI/releases)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Build Status](https://img.shields.io/badge/build-passing-brightgreen.svg)](https://github.com/Pedurabo/Neural-Network-AI)
-[![Version](https://img.shields.io/badge/version-3.0.0-blue.svg)](https://github.com/Pedurabo/Neural-Network-AI)
+A secure, real-time chat application with Matrix-style interface built with Electron and WebSocket technology.
 
-## 🚀 **Enterprise-Grade AI-Powered Intelligence Platform**
+![Matrix Chat](https://img.shields.io/badge/Matrix-Chat-green?style=for-the-badge&logo=matrix)
+![Electron](https://img.shields.io/badge/Electron-28.0.0-blue?style=for-the-badge&logo=electron)
+![Node.js](https://img.shields.io/badge/Node.js-18+-green?style=for-the-badge&logo=node.js)
+![WebSocket](https://img.shields.io/badge/WebSocket-Real--time-orange?style=for-the-badge)
 
-Neural Network AI is a comprehensive enterprise intelligence platform that combines advanced artificial intelligence, quantum processing capabilities, and sophisticated penetration testing tools into a unified desktop application.
+## 🌟 Features
 
-## ✨ **Key Features**
+- **🔐 Secure Communication** - End-to-end encrypted messaging
+- **🎨 Matrix-Style Interface** - Classic green terminal aesthetic with matrix rain effect
+- **💻 Desktop Application** - Cross-platform Electron app
+- **🌐 Real-time Messaging** - WebSocket-based instant communication
+- **🤖 AI Integration** - Automated responses and chat assistance
+- **📱 Multi-client Support** - Multiple users can connect simultaneously
+- **🔧 CI/CD Pipeline** - Automated testing and deployment
+- **📊 Connection Monitoring** - Real-time connection status and latency tracking
 
-### 🧠 **Neural Network AI Core**
-- Advanced neural network processing
-- Quantum computing integration
-- AI-powered automation and optimization
-- Intelligent error prediction and resolution
-- Machine learning-based pattern recognition
+## 🚀 Quick Start
 
-### 🔒 **Security & Penetration Testing**
-- Comprehensive vulnerability assessment
-- Network scanning and analysis
-- Penetration testing automation
-- Security threat intelligence
-- Real-time security monitoring
+### Prerequisites
 
-### 📊 **Enterprise Dashboard**
-- Beautiful, responsive web interface
-- Real-time analytics and reporting
-- Task management and workflow optimization
-- Team coordination and collaboration
-- Performance monitoring and metrics
-
-### 🤖 **Automation & Intelligence**
-- 8 specialized AI teams with automated coordination
-- Intelligent task allocation and management
-- Automated error resolution (628 errors resolved)
-- Production-ready deployment automation
-- Self-healing system capabilities
-
-## 🖥️ **Desktop Application**
-
-### **Electron-Based Interface**
-- Native desktop application with modern UI
-- Cross-platform compatibility (Windows, macOS, Linux)
-- Integrated task management and workflow
-- Real-time system monitoring
-- Advanced visualization and analytics
-
-### **Multiple Launch Options**
-- Desktop shortcut launcher
-- Command-line interface
-- Web-based dashboard
-- Batch file automation
-- PowerShell integration
-
-## 🏗️ **Architecture**
-
-### **Core Technologies**
-- **Frontend**: Electron, HTML5, CSS3, JavaScript
-- **Backend**: Node.js, Python
-- **AI/ML**: Neural networks, quantum processing
-- **Database**: SQLite, MongoDB integration
-- **Security**: Advanced encryption, threat detection
-
-### **System Components**
-- **Main Process**: Electron main application
-- **Renderer Process**: Web-based user interface
-- **AI Engine**: Neural network processing core
-- **Security Module**: Penetration testing tools
-- **Monitoring System**: Real-time error tracking
-- **Task Manager**: Workflow coordination
-- **Analytics Dashboard**: Performance metrics
-
-## 📦 **Installation**
-
-### **Prerequisites**
-- Node.js (v16 or higher)
-- Python (v3.8 or higher)
+- Node.js 18+ 
+- npm or yarn
 - Git
 
-### **Quick Start**
-```bash
-# Clone the repository
-git clone https://github.com/Pedurabo/Neural-Network-AI.git
-cd Neural-Network-AI
+### Installation
 
-# Install dependencies
-npm install
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/Pedurabo/Matrix-Secure-Chat.git
+   cd Matrix-Secure-Chat
+   ```
 
-# Start the application
-npm start
+2. **Install dependencies**
+   ```bash
+   npm install
+   ```
+
+3. **Start the WebSocket server**
+   ```bash
+   node websocket_server.js
+   ```
+
+4. **Launch the desktop application**
+   ```bash
+   npm start
+   ```
+
+## 🏗️ Architecture
+
+### Components
+
+- **Electron App** (`main.js`) - Desktop application main process
+- **WebSocket Server** (`websocket_server.js`) - Real-time communication server
+- **Matrix Interface** (`public/matrix_chat_csp_fixed.html`) - User interface
+- **CI/CD Pipeline** (`.github/workflows/ci-cd-pipeline.yml`) - Automated testing and deployment
+
+### Technology Stack
+
+- **Frontend**: HTML5, CSS3, JavaScript (ES6+)
+- **Backend**: Node.js, WebSocket (ws)
+- **Desktop**: Electron
+- **Testing**: Jest, ESLint, Prettier
+- **CI/CD**: GitHub Actions
+
+## 📁 Project Structure
+
+```
+Matrix-Secure-Chat/
+├── public/                          # Frontend assets
+│   ├── matrix_chat_csp_fixed.html   # Main chat interface
+│   └── test_matrix_chat_browser.html # Browser test interface
+├── tests/                           # Test suite
+│   ├── integration.test.js          # WebSocket integration tests
+│   └── setup.js                     # Test configuration
+├── .github/workflows/               # CI/CD pipeline
+│   └── ci-cd-pipeline.yml          # GitHub Actions workflow
+├── main.js                          # Electron main process
+├── websocket_server.js              # WebSocket server
+├── package.json                     # Project configuration
+├── jest.config.js                   # Jest test configuration
+└── README.md                        # Project documentation
 ```
 
-### **Desktop Launcher**
-Double-click the "Penetration Tools" shortcut on your desktop to launch the application instantly.
+## 🧪 Testing
 
-## 🎯 **Usage**
-
-### **Main Application**
+### Run All Tests
 ```bash
-# Start the main Electron application
-npm start
+npm test
+```
 
-# Development mode
+### Run Specific Test Types
+```bash
+npm run test:integration    # Integration tests
+npm run test:performance    # Performance tests
+npm run test:coverage       # Test coverage report
+```
+
+### Code Quality
+```bash
+npm run lint               # ESLint code checking
+npm run format             # Prettier code formatting
+npm run audit              # Security audit
+```
+
+## 🔧 Development
+
+### Development Mode
+```bash
 npm run dev
+```
 
-# Build for production
+### Build Application
+```bash
 npm run build
 ```
 
-### **Command Line Tools**
+### Package for Distribution
 ```bash
-# Run penetration testing
-python MAIN_APPLICATION.py
-
-# Start monitoring system
-python monitoring/enhanced_error_monitor.py
-
-# Launch analytics dashboard
-python monitoring/error_analytics_dashboard.py
+npm run dist
 ```
 
-### **Web Interface**
-Open `renderer/index.html` in your browser for the web-based dashboard.
+## 🌐 WebSocket Server
 
-## 🛠️ **Development**
+The WebSocket server provides real-time communication capabilities:
 
-### **Project Structure**
-```
-Neural-Network-AI/
-├── main.js                 # Electron main process
-├── package.json            # Dependencies and scripts
-├── renderer/               # Web interface files
-│   ├── index.html         # Main dashboard
-│   ├── styles/            # CSS stylesheets
-│   └── js/                # JavaScript modules
-├── src/                   # Source code
-│   ├── ai/                # AI and ML modules
-│   ├── security/          # Security tools
-│   ├── monitoring/        # System monitoring
-│   └── automation/        # Workflow automation
-├── monitoring/            # Error monitoring system
-├── teams/                 # Team coordination
-└── scripts/               # Utility scripts
-```
+- **Port**: 8081
+- **Protocol**: WebSocket (ws://)
+- **Features**:
+  - Multi-client support
+  - Message broadcasting
+  - AI response generation
+  - Connection monitoring
+  - Ping/pong health checks
 
-### **Available Scripts**
-```bash
-npm start          # Start the application
-npm run dev        # Development mode
-npm run build      # Build for production
-npm test           # Run tests
-npm run lint       # Code linting
-npm run format     # Code formatting
-```
+### Server Endpoints
 
-## 🔧 **Configuration**
+- `ws://localhost:8081` - WebSocket connection
+- `http://localhost:8081` - HTTP status endpoint
 
-### **Environment Setup**
-1. Install Node.js and Python
-2. Clone the repository
-3. Install dependencies: `npm install`
-4. Configure environment variables
-5. Run the application: `npm start`
+## 🔐 Security Features
 
-### **Database Configuration**
-- SQLite database: `penetration_tools.db`
-- MongoDB integration available
-- Automatic schema generation
+- **Content Security Policy** - XSS protection
+- **Input Validation** - Message sanitization
+- **Connection Encryption** - Secure WebSocket connections
+- **Error Handling** - Graceful error management
+- **Security Scanning** - Automated vulnerability detection
 
-## 📊 **Features Overview**
+## 📊 CI/CD Pipeline
 
-### **AI & Machine Learning**
-- ✅ Neural network processing
-- ✅ Quantum computing integration
-- ✅ Intelligent error prediction
-- ✅ Automated pattern recognition
-- ✅ Machine learning optimization
+The project includes a comprehensive CI/CD pipeline with:
 
-### **Security & Testing**
-- ✅ Network vulnerability scanning
-- ✅ Penetration testing automation
-- ✅ Security threat analysis
-- ✅ Real-time monitoring
-- ✅ Comprehensive reporting
+### Stages
+1. **Quality Assurance** - Code linting and formatting
+2. **Unit Testing** - Automated test execution
+3. **Integration Testing** - WebSocket and API testing
+4. **Security Scanning** - Vulnerability assessment
+5. **Performance Testing** - Load and stress testing
+6. **Build & Package** - Multi-platform builds
+7. **Deployment** - Automated deployment to environments
 
-### **Enterprise Features**
-- ✅ Team coordination (8 specialized teams)
-- ✅ Task management and workflows
-- ✅ Production deployment automation
-- ✅ Performance analytics
-- ✅ Error resolution (628 errors fixed)
+### Triggers
+- Push to `main` branch
+- Pull requests
+- Release creation
 
-### **User Interface**
-- ✅ Modern Electron desktop app
-- ✅ Responsive web dashboard
-- ✅ Real-time data visualization
-- ✅ Multiple themes and customization
-- ✅ Intuitive workflow management
+## 🎮 Usage
 
-## 🌟 **Achievements**
+### Desktop Application
 
-### **Version 3.0.0 Milestones**
-- ✅ **628 Errors Resolved** - Complete error elimination
-- ✅ **5 Phases Completed** - Full development lifecycle
-- ✅ **8 Teams Deployed** - Automated team coordination
-- ✅ **Production Ready** - Enterprise-grade deployment
-- ✅ **AI Integration** - Advanced neural network capabilities
-- ✅ **Security Hardened** - Comprehensive security testing
-- ✅ **Performance Optimized** - Maximum efficiency achieved
+1. **Connect** - Click "Connect" to establish WebSocket connection
+2. **Send Messages** - Type in the input field and press Enter or click "Send"
+3. **Clear Chat** - Click "Clear" to remove all messages
+4. **Test Connection** - Click "Test" to send a ping message
+5. **Disconnect** - Click "Disconnect" to close the connection
 
-## 📈 **Performance Metrics**
+### Browser Testing
 
-| Metric | Value |
-|--------|-------|
-| Response Time | <1 second |
-| Uptime | 100% |
-| Error Rate | 0% |
-| Automation Rate | 100% |
-| System Reliability | 99.9% |
-| Security Score | Enterprise-grade |
+Open `public/test_matrix_chat_browser.html` in your browser for web-based testing.
 
-## 🤝 **Contributing**
+## 🔧 Configuration
 
-We welcome contributions to the Neural Network AI project! Please see our contributing guidelines for more information.
+### Environment Variables
 
-### **Development Workflow**
+- `PORT` - WebSocket server port (default: 8081)
+- `NODE_ENV` - Environment mode (development/production)
+
+### Customization
+
+- **Matrix Rain Effect** - Modify `initializeMatrixRain()` in the HTML file
+- **Color Scheme** - Update CSS variables in the stylesheet
+- **Server Settings** - Configure WebSocket server in `websocket_server.js`
+
+## 🐛 Troubleshooting
+
+### Common Issues
+
+1. **Connection Failed**
+   - Ensure WebSocket server is running
+   - Check port 8081 is available
+   - Verify firewall settings
+
+2. **Electron App Won't Start**
+   - Check Node.js version (18+ required)
+   - Reinstall dependencies: `npm install`
+   - Clear Electron cache
+
+3. **Tests Failing**
+   - Ensure WebSocket server is running
+   - Check test environment setup
+   - Verify Jest configuration
+
+### Debug Mode
+
+Enable debug logging by setting `NODE_ENV=development` before starting the application.
+
+## 🤝 Contributing
+
 1. Fork the repository
-2. Create a feature branch
+2. Create a feature branch: `git checkout -b feature-name`
 3. Make your changes
-4. Run tests and linting
-5. Submit a pull request
+4. Run tests: `npm test`
+5. Commit your changes: `git commit -m 'Add feature'`
+6. Push to the branch: `git push origin feature-name`
+7. Submit a pull request
 
-## 📝 **License**
+## 📄 License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-## 🔗 **Links**
+## 🙏 Acknowledgments
 
-- **Repository**: [https://github.com/Pedurabo/Neural-Network-AI](https://github.com/Pedurabo/Neural-Network-AI)
-- **Issues**: [https://github.com/Pedurabo/Neural-Network-AI/issues](https://github.com/Pedurabo/Neural-Network-AI/issues)
-- **Releases**: [https://github.com/Pedurabo/Neural-Network-AI/releases](https://github.com/Pedurabo/Neural-Network-AI/releases)
+- Matrix movie aesthetic inspiration
+- Electron team for the desktop framework
+- WebSocket community for real-time communication standards
+- GitHub Actions for CI/CD automation
 
-## 📞 **Support**
+## 📞 Support
 
-For support and questions:
-- Open an issue on GitHub
-- Check the documentation
-- Review the troubleshooting guide
-
-## 🏆 **Acknowledgments**
-
-- Neural AI Development Team
-- Enterprise Intelligence Contributors
-- Open Source Community
-- Security Research Team
+- **Issues**: [GitHub Issues](https://github.com/Pedurabo/Matrix-Secure-Chat/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/Pedurabo/Matrix-Secure-Chat/discussions)
+- **Wiki**: [Project Wiki](https://github.com/Pedurabo/Matrix-Secure-Chat/wiki)
 
 ---
 
-**🚀 Neural Network AI - Powering the future of enterprise intelligence**
-
-*Built with ❤️ by the Neural AI Development Team* 
+**🔮 Welcome to the Matrix... The chat is calling.** 

@@ -1,0 +1,659 @@
+/*
+🟢 MATRIX THEME CSS
+Advanced Matrix Rain Effects & Cyberpunk UI
+Phase 6: UI/UX Enhancement - Matrix Rain Implementation
+*/
+
+:root {
+    /* Matrix Color Palette */
+    --matrix-green: #00ff88;
+    --matrix-green-bright: #00ff41;
+    --matrix-green-dark: #008f4a;
+    --matrix-green-dim: #004d25;
+    --matrix-black: #000000;
+    --matrix-dark: #0d1117;
+    --matrix-glow: rgba(0, 255, 136, 0.8);
+    --matrix-shadow: rgba(0, 255, 136, 0.3);
+    
+    /* Matrix Typography */
+    --matrix-font: 'Courier New', 'Liberation Mono', monospace;
+    --matrix-font-alt: 'Matrix Code NFI', 'Courier New', monospace;
+    
+    /* Matrix Animation Speeds */
+    --matrix-speed-slow: 20s;
+    --matrix-speed-medium: 15s;
+    --matrix-speed-fast: 10s;
+    --matrix-speed-ultra: 5s;
+}
+
+/* Matrix Background - Scoped to avoid conflicts */
+body.matrix-theme {
+    background: var(--matrix-black);
+    color: var(--matrix-green);
+    font-family: var(--matrix-font);
+    position: relative;
+}
+
+.matrix-theme {
+    background: var(--matrix-black);
+    color: var(--matrix-green);
+    font-family: var(--matrix-font);
+    position: relative;
+}
+
+/* Matrix Rain Container - Background only */
+.matrix-rain {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: -100;
+    overflow: hidden;
+}
+
+/* Matrix Rain Columns */
+.matrix-column {
+    position: absolute;
+    top: 0;
+    width: 20px;
+    height: 100vh;
+    color: var(--matrix-green);
+    font-family: var(--matrix-font);
+    font-size: 14px;
+    line-height: 20px;
+    text-align: center;
+    animation: matrix-rain var(--matrix-speed-medium) linear infinite;
+    opacity: 0.7;
+}
+
+.matrix-column:nth-child(2n) {
+    animation-duration: var(--matrix-speed-slow);
+    opacity: 0.5;
+}
+
+.matrix-column:nth-child(3n) {
+    animation-duration: var(--matrix-speed-fast);
+    opacity: 0.9;
+}
+
+.matrix-column:nth-child(4n) {
+    animation-duration: var(--matrix-speed-ultra);
+    opacity: 0.6;
+}
+
+.matrix-column:nth-child(5n) {
+    color: var(--matrix-green-bright);
+    text-shadow: 0 0 10px var(--matrix-glow);
+    opacity: 1;
+}
+
+@keyframes matrix-rain {
+    0% {
+        transform: translateY(-100vh);
+        opacity: 0;
+    }
+    10% {
+        opacity: 1;
+    }
+    90% {
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(100vh);
+        opacity: 0;
+    }
+}
+
+/* Matrix Characters */
+.matrix-char {
+    display: block;
+    margin-bottom: 2px;
+    transition: all 0.1s ease;
+}
+
+.matrix-char.bright {
+    color: var(--matrix-green-bright);
+    text-shadow: 0 0 5px var(--matrix-glow);
+}
+
+.matrix-char.dim {
+    color: var(--matrix-green-dim);
+    opacity: 0.3;
+}
+
+/* Matrix UI Components */
+.matrix-card {
+    background: rgba(0, 0, 0, 0.9);
+    border: 1px solid var(--matrix-green);
+    border-radius: 4px;
+    padding: 20px;
+    margin: 10px;
+    box-shadow: 
+        0 0 20px var(--matrix-shadow),
+        inset 0 0 20px rgba(0, 255, 136, 0.1);
+    backdrop-filter: blur(10px);
+    position: relative;
+    overflow: hidden;
+}
+
+.matrix-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, 
+        transparent, 
+        rgba(0, 255, 136, 0.2), 
+        transparent);
+    animation: matrix-scan 3s ease-in-out infinite;
+}
+
+@keyframes matrix-scan {
+    0% { left: -100%; }
+    50% { left: 100%; }
+    100% { left: 100%; }
+}
+
+.matrix-card:hover {
+    border-color: var(--matrix-green-bright);
+    box-shadow: 
+        0 0 30px var(--matrix-glow),
+        inset 0 0 30px rgba(0, 255, 136, 0.2);
+}
+
+/* Matrix Buttons */
+.matrix-btn {
+    background: transparent;
+    border: 2px solid var(--matrix-green);
+    color: var(--matrix-green);
+    padding: 12px 24px;
+    font-family: var(--matrix-font);
+    font-size: 14px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.matrix-btn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: var(--matrix-green);
+    transition: left 0.3s ease;
+    z-index: -1;
+}
+
+.matrix-btn:hover {
+    color: var(--matrix-black);
+    text-shadow: none;
+    box-shadow: 0 0 20px var(--matrix-glow);
+}
+
+.matrix-btn:hover::before {
+    left: 0;
+}
+
+.matrix-btn:active {
+    transform: scale(0.98);
+}
+
+/* Matrix Text Effects */
+.matrix-text {
+    color: var(--matrix-green);
+    font-family: var(--matrix-font);
+    text-shadow: 0 0 5px var(--matrix-glow);
+}
+
+.matrix-text-glow {
+    animation: matrix-glow 2s ease-in-out infinite alternate;
+}
+
+@keyframes matrix-glow {
+    from {
+        text-shadow: 0 0 5px var(--matrix-glow);
+    }
+    to {
+        text-shadow: 
+            0 0 10px var(--matrix-glow),
+            0 0 20px var(--matrix-glow),
+            0 0 30px var(--matrix-glow);
+    }
+}
+
+.matrix-text-flicker {
+    animation: matrix-flicker 0.1s ease-in-out infinite alternate;
+}
+
+@keyframes matrix-flicker {
+    0%, 50%, 100% { opacity: 1; }
+    25%, 75% { opacity: 0.8; }
+}
+
+.matrix-text-typewriter {
+    overflow: hidden;
+    border-right: 2px solid var(--matrix-green);
+    white-space: nowrap;
+    animation: 
+        matrix-typing 3s steps(30, end),
+        matrix-blink-caret 0.75s step-end infinite;
+}
+
+@keyframes matrix-typing {
+    from { width: 0; }
+    to { width: 100%; }
+}
+
+@keyframes matrix-blink-caret {
+    from, to { border-color: transparent; }
+    50% { border-color: var(--matrix-green); }
+}
+
+/* Matrix Headers */
+.matrix-h1, .matrix-h2, .matrix-h3 {
+    color: var(--matrix-green-bright);
+    font-family: var(--matrix-font);
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    text-shadow: 0 0 10px var(--matrix-glow);
+    margin: 20px 0;
+}
+
+.matrix-h1 {
+    font-size: 2.5em;
+    text-align: center;
+    position: relative;
+}
+
+.matrix-h1::before,
+.matrix-h1::after {
+    content: '◆';
+    color: var(--matrix-green);
+    margin: 0 20px;
+    animation: matrix-pulse 2s ease-in-out infinite;
+}
+
+@keyframes matrix-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+}
+
+/* Matrix Navigation */
+.matrix-nav {
+    background: rgba(0, 0, 0, 0.95);
+    border-bottom: 2px solid var(--matrix-green);
+    padding: 15px 0;
+    backdrop-filter: blur(10px);
+}
+
+.matrix-nav-link {
+    color: var(--matrix-green);
+    text-decoration: none;
+    font-family: var(--matrix-font);
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 10px 20px;
+    margin: 0 5px;
+    border: 1px solid transparent;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.matrix-nav-link::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, 
+        transparent, 
+        rgba(0, 255, 136, 0.2), 
+        transparent);
+    transition: left 0.3s ease;
+}
+
+.matrix-nav-link:hover,
+.matrix-nav-link.active {
+    border-color: var(--matrix-green);
+    text-shadow: 0 0 10px var(--matrix-glow);
+    background: rgba(0, 255, 136, 0.1);
+}
+
+.matrix-nav-link:hover::before {
+    left: 100%;
+}
+
+/* Matrix Forms */
+.matrix-input {
+    background: rgba(0, 0, 0, 0.8);
+    border: 1px solid var(--matrix-green);
+    color: var(--matrix-green);
+    font-family: var(--matrix-font);
+    padding: 12px 16px;
+    font-size: 14px;
+    width: 100%;
+    margin-bottom: 15px;
+    box-shadow: inset 0 0 10px rgba(0, 255, 136, 0.1);
+}
+
+.matrix-input:focus {
+    outline: none;
+    border-color: var(--matrix-green-bright);
+    box-shadow: 
+        inset 0 0 10px rgba(0, 255, 136, 0.2),
+        0 0 10px var(--matrix-glow);
+    text-shadow: 0 0 5px var(--matrix-glow);
+}
+
+.matrix-input::placeholder {
+    color: var(--matrix-green-dim);
+    opacity: 0.7;
+}
+
+/* Matrix Tables */
+.matrix-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: rgba(0, 0, 0, 0.9);
+    font-family: var(--matrix-font);
+}
+
+.matrix-table th,
+.matrix-table td {
+    border: 1px solid var(--matrix-green);
+    padding: 12px;
+    text-align: left;
+    color: var(--matrix-green);
+}
+
+.matrix-table th {
+    background: rgba(0, 255, 136, 0.1);
+    color: var(--matrix-green-bright);
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-shadow: 0 0 5px var(--matrix-glow);
+}
+
+.matrix-table tr:hover {
+    background: rgba(0, 255, 136, 0.05);
+}
+
+.matrix-table tr:nth-child(even) {
+    background: rgba(0, 255, 136, 0.02);
+}
+
+/* Matrix Progress Bar */
+.matrix-progress {
+    width: 100%;
+    height: 20px;
+    background: rgba(0, 0, 0, 0.8);
+    border: 1px solid var(--matrix-green);
+    position: relative;
+    overflow: hidden;
+}
+
+.matrix-progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, 
+        var(--matrix-green-dark),
+        var(--matrix-green),
+        var(--matrix-green-bright));
+    box-shadow: 0 0 10px var(--matrix-glow);
+    position: relative;
+    transition: width 0.5s ease;
+}
+
+.matrix-progress-bar::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    right: 0;
+    background: linear-gradient(90deg, 
+        transparent,
+        rgba(255, 255, 255, 0.3),
+        transparent);
+    animation: matrix-progress-shine 2s ease-in-out infinite;
+}
+
+@keyframes matrix-progress-shine {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+
+/* Matrix Alerts */
+.matrix-alert {
+    border: 2px solid var(--matrix-green);
+    background: rgba(0, 255, 136, 0.1);
+    padding: 15px 20px;
+    margin: 15px 0;
+    font-family: var(--matrix-font);
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    position: relative;
+    overflow: hidden;
+}
+
+.matrix-alert::before {
+    content: '⚠';
+    position: absolute;
+    left: -30px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 20px;
+    color: var(--matrix-green-bright);
+    animation: matrix-alert-slide 2s ease-in-out infinite;
+}
+
+@keyframes matrix-alert-slide {
+    0%, 100% { left: -30px; }
+    50% { left: 10px; }
+}
+
+.matrix-alert-success {
+    border-color: var(--matrix-green);
+    background: rgba(0, 255, 136, 0.1);
+}
+
+.matrix-alert-warning {
+    border-color: #ffff00;
+    background: rgba(255, 255, 0, 0.1);
+    color: #ffff00;
+}
+
+.matrix-alert-error {
+    border-color: #ff0040;
+    background: rgba(255, 0, 64, 0.1);
+    color: #ff0040;
+}
+
+/* Matrix Loading Spinner */
+.matrix-spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid rgba(0, 255, 136, 0.3);
+    border-top: 3px solid var(--matrix-green);
+    border-radius: 50%;
+    animation: matrix-spin 1s linear infinite;
+    margin: 20px auto;
+}
+
+@keyframes matrix-spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Matrix Code Block */
+.matrix-code {
+    background: rgba(0, 0, 0, 0.95);
+    border: 1px solid var(--matrix-green);
+    padding: 20px;
+    font-family: var(--matrix-font);
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-x: auto;
+    position: relative;
+}
+
+.matrix-code::before {
+    content: '> ACCESSING MAINFRAME...';
+    position: absolute;
+    top: 5px;
+    right: 10px;
+    font-size: 10px;
+    color: var(--matrix-green-dim);
+    animation: matrix-flicker 0.5s ease-in-out infinite;
+}
+
+/* Matrix Terminal */
+.matrix-terminal {
+    background: var(--matrix-black);
+    border: 2px solid var(--matrix-green);
+    padding: 20px;
+    font-family: var(--matrix-font);
+    min-height: 300px;
+    position: relative;
+    overflow: hidden;
+}
+
+.matrix-terminal::before {
+    content: 'MATRIX TERMINAL v3.0 - AUTHENTICATED';
+    position: absolute;
+    top: 5px;
+    left: 10px;
+    font-size: 10px;
+    color: var(--matrix-green-bright);
+    text-shadow: 0 0 5px var(--matrix-glow);
+}
+
+.matrix-terminal-line {
+    margin: 5px 0;
+    animation: matrix-fade-in 0.5s ease-in-out;
+}
+
+@keyframes matrix-fade-in {
+    from { opacity: 0; transform: translateX(-10px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+.matrix-terminal-prompt {
+    color: var(--matrix-green-bright);
+    font-weight: bold;
+}
+
+.matrix-terminal-cursor {
+    animation: matrix-blink 1s step-end infinite;
+}
+
+@keyframes matrix-blink {
+    0%, 50% { opacity: 1; }
+    51%, 100% { opacity: 0; }
+}
+
+/* Matrix Scrollbar */
+.matrix-scrollbar::-webkit-scrollbar {
+    width: 12px;
+}
+
+.matrix-scrollbar::-webkit-scrollbar-track {
+    background: var(--matrix-black);
+    border: 1px solid var(--matrix-green);
+}
+
+.matrix-scrollbar::-webkit-scrollbar-thumb {
+    background: var(--matrix-green);
+    border: 1px solid var(--matrix-green-bright);
+}
+
+.matrix-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: var(--matrix-green-bright);
+    box-shadow: 0 0 5px var(--matrix-glow);
+}
+
+/* Matrix Utility Classes */
+.matrix-border { border: 1px solid var(--matrix-green); }
+.matrix-border-thick { border: 2px solid var(--matrix-green); }
+.matrix-border-bright { border-color: var(--matrix-green-bright); }
+
+.matrix-bg-dark { background: rgba(0, 0, 0, 0.9); }
+.matrix-bg-transparent { background: rgba(0, 0, 0, 0.7); }
+
+.matrix-text-center { text-align: center; }
+.matrix-text-right { text-align: right; }
+.matrix-text-uppercase { text-transform: uppercase; }
+.matrix-text-bold { font-weight: bold; }
+
+.matrix-m-10 { margin: 10px; }
+.matrix-m-20 { margin: 20px; }
+.matrix-p-10 { padding: 10px; }
+.matrix-p-20 { padding: 20px; }
+
+/* Matrix Responsive */
+@media (max-width: 768px) {
+    .matrix-column {
+        width: 15px;
+        font-size: 12px;
+    }
+    
+    .matrix-h1 {
+        font-size: 1.8em;
+    }
+    
+    .matrix-card {
+        margin: 5px;
+        padding: 15px;
+    }
+    
+    .matrix-nav-link {
+        padding: 8px 15px;
+        margin: 0 2px;
+    }
+}
+
+/* Matrix Accessibility */
+@media (prefers-reduced-motion: reduce) {
+    .matrix-column,
+    .matrix-glow,
+    .matrix-flicker,
+    .matrix-spin,
+    .matrix-pulse {
+        animation: none;
+    }
+    
+    .matrix-text-glow {
+        text-shadow: 0 0 5px var(--matrix-glow);
+    }
+}
+
+/* Matrix Print Styles */
+@media print {
+    .matrix-rain,
+    .matrix-nav,
+    .matrix-btn {
+        display: none !important;
+    }
+    
+    .matrix-card {
+        border: 1px solid #333 !important;
+        box-shadow: none !important;
+        background: white !important;
+        color: black !important;
+    }
+} 

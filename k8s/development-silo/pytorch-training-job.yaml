@@ -1,0 +1,554 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: development-silo
+  labels:
+    silo: development
+    purpose: ml-training
+    security-level: high
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pytorch-training-config
+  namespace: development-silo
+data:
+  training_config.yaml: |
+    model:
+      architecture: "gpt2"
+      max_length: 1024
+      vocab_size: 50257
+      n_layer: 12
+      n_head: 12
+      n_embd: 768
+      dropout: 0.1
+    
+    training:
+      learning_rate: 5e-5
+      batch_size: 8
+      gradient_accumulation_steps: 4
+      max_steps: 10000
+      warmup_steps: 1000
+      weight_decay: 0.01
+      adam_epsilon: 1e-8
+      max_grad_norm: 1.0
+      
+    data:
+      dataset_name: "conversational"
+      train_file: "/data/train.jsonl"
+      validation_file: "/data/validation.jsonl"
+      text_column: "text"
+      max_train_samples: 50000
+      preprocessing_num_workers: 4
+      
+    output:
+      output_dir: "/model-output"
+      logging_dir: "/logs"
+      save_steps: 1000
+      save_total_limit: 3
+      evaluation_strategy: "steps"
+      eval_steps: 500
+      load_best_model_at_end: true
+      metric_for_best_model: "eval_loss"
+      
+    distributed:
+      backend: "nccl"
+      world_size: 4
+      rank: 0
+      local_rank: 0
+      
+    monitoring:
+      wandb_project: "secure-chat-ai"
+      wandb_entity: "ml-team"
+      report_to: ["tensorboard", "wandb"]
+      logging_steps: 100
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ml-secrets
+  namespace: development-silo
+type: Opaque
+data:
+  wandb-api-key: ""  # Base64 encoded Weights & Biases API key
+  huggingface-token: ""  # Base64 encoded HuggingFace token
+  aws-access-key: ""  # Base64 encoded AWS access key
+  aws-secret-key: ""  # Base64 encoded AWS secret key
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: training-data-pvc
+  namespace: development-silo
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 100Gi
+  storageClassName: fast-ssd
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: model-output-pvc
+  namespace: development-silo
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 50Gi
+  storageClassName: fast-ssd
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: model-cache-pvc
+  namespace: development-silo
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 200Gi
+  storageClassName: fast-ssd
+---
+apiVersion: kubeflow.org/v1
+kind: PyTorchJob
+metadata:
+  name: secure-chat-ai-training
+  namespace: development-silo
+  labels:
+    app: pytorch-training
+    component: ml-training
+    silo: development
+spec:
+  pytorchReplicaSpecs:
+    Master:
+      replicas: 1
+      restartPolicy: OnFailure
+      template:
+        metadata:
+          labels:
+            app: pytorch-training
+            role: master
+            silo: development
+        spec:
+          containers:
+          - name: pytorch-master
+            image: your-registry.com/secure-chat-ai/pytorch-training:latest
+            imagePullPolicy: Always
+            command:
+              - python
+              - -u
+              - src/ai/distributed_training.py
+              - --config
+              - /config/training_config.yaml
+              - --role
+              - master
+            resources:
+              requests:
+                nvidia.com/gpu: 1
+                cpu: "4"
+                memory: "16Gi"
+              limits:
+                nvidia.com/gpu: 1
+                cpu: "8"
+                memory: "32Gi"
+            env:
+              - name: MASTER_ADDR
+                value: "secure-chat-ai-training-master-0"
+              - name: MASTER_PORT
+                value: "23456"
+              - name: WORLD_SIZE
+                value: "4"
+              - name: RANK
+                value: "0"
+              - name: LOCAL_RANK
+                value: "0"
+              - name: WANDB_API_KEY
+                valueFrom:
+                  secretKeyRef:
+                    name: ml-secrets
+                    key: wandb-api-key
+              - name: HUGGINGFACE_HUB_TOKEN
+                valueFrom:
+                  secretKeyRef:
+                    name: ml-secrets
+                    key: huggingface-token
+              - name: AWS_ACCESS_KEY_ID
+                valueFrom:
+                  secretKeyRef:
+                    name: ml-secrets
+                    key: aws-access-key
+              - name: AWS_SECRET_ACCESS_KEY
+                valueFrom:
+                  secretKeyRef:
+                    name: ml-secrets
+                    key: aws-secret-key
+              - name: NVIDIA_VISIBLE_DEVICES
+                value: "all"
+              - name: CUDA_VISIBLE_DEVICES
+                value: "0"
+            volumeMounts:
+              - name: config-volume
+                mountPath: /config
+              - name: training-data
+                mountPath: /data
+              - name: model-output
+                mountPath: /model-output
+              - name: model-cache
+                mountPath: /root/.cache
+              - name: shm
+                mountPath: /dev/shm
+            livenessProbe:
+              httpGet:
+                path: /health
+                port: 8080
+              initialDelaySeconds: 60
+              periodSeconds: 30
+              timeoutSeconds: 10
+            readinessProbe:
+              httpGet:
+                path: /ready
+                port: 8080
+              initialDelaySeconds: 30
+              periodSeconds: 10
+          volumes:
+            - name: config-volume
+              configMap:
+                name: pytorch-training-config
+            - name: training-data
+              persistentVolumeClaim:
+                claimName: training-data-pvc
+            - name: model-output
+              persistentVolumeClaim:
+                claimName: model-output-pvc
+            - name: model-cache
+              persistentVolumeClaim:
+                claimName: model-cache-pvc
+            - name: shm
+              emptyDir:
+                medium: Memory
+                sizeLimit: 8Gi
+          nodeSelector:
+            node-type: gpu
+            silo: development
+          tolerations:
+            - key: "nvidia.com/gpu"
+              operator: "Exists"
+              effect: "NoSchedule"
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                - matchExpressions:
+                  - key: accelerator
+                    operator: In
+                    values: ["nvidia-tesla-v100", "nvidia-a100"]
+    Worker:
+      replicas: 3
+      restartPolicy: OnFailure
+      template:
+        metadata:
+          labels:
+            app: pytorch-training
+            role: worker
+            silo: development
+        spec:
+          containers:
+          - name: pytorch-worker
+            image: your-registry.com/secure-chat-ai/pytorch-training:latest
+            imagePullPolicy: Always
+            command:
+              - python
+              - -u
+              - src/ai/distributed_training.py
+              - --config
+              - /config/training_config.yaml
+              - --role
+              - worker
+            resources:
+              requests:
+                nvidia.com/gpu: 1
+                cpu: "4"
+                memory: "16Gi"
+              limits:
+                nvidia.com/gpu: 1
+                cpu: "8"
+                memory: "32Gi"
+            env:
+              - name: MASTER_ADDR
+                value: "secure-chat-ai-training-master-0"
+              - name: MASTER_PORT
+                value: "23456"
+              - name: WORLD_SIZE
+                value: "4"
+              - name: WANDB_API_KEY
+                valueFrom:
+                  secretKeyRef:
+                    name: ml-secrets
+                    key: wandb-api-key
+              - name: HUGGINGFACE_HUB_TOKEN
+                valueFrom:
+                  secretKeyRef:
+                    name: ml-secrets
+                    key: huggingface-token
+              - name: AWS_ACCESS_KEY_ID
+                valueFrom:
+                  secretKeyRef:
+                    name: ml-secrets
+                    key: aws-access-key
+              - name: AWS_SECRET_ACCESS_KEY
+                valueFrom:
+                  secretKeyRef:
+                    name: ml-secrets
+                    key: aws-secret-key
+              - name: NVIDIA_VISIBLE_DEVICES
+                value: "all"
+            volumeMounts:
+              - name: config-volume
+                mountPath: /config
+              - name: training-data
+                mountPath: /data
+              - name: model-output
+                mountPath: /model-output
+              - name: model-cache
+                mountPath: /root/.cache
+              - name: shm
+                mountPath: /dev/shm
+            livenessProbe:
+              httpGet:
+                path: /health
+                port: 8080
+              initialDelaySeconds: 60
+              periodSeconds: 30
+              timeoutSeconds: 10
+            readinessProbe:
+              httpGet:
+                path: /ready
+                port: 8080
+              initialDelaySeconds: 30
+              periodSeconds: 10
+          volumes:
+            - name: config-volume
+              configMap:
+                name: pytorch-training-config
+            - name: training-data
+              persistentVolumeClaim:
+                claimName: training-data-pvc
+            - name: model-output
+              persistentVolumeClaim:
+                claimName: model-output-pvc
+            - name: model-cache
+              persistentVolumeClaim:
+                claimName: model-cache-pvc
+            - name: shm
+              emptyDir:
+                medium: Memory
+                sizeLimit: 8Gi
+          nodeSelector:
+            node-type: gpu
+            silo: development
+          tolerations:
+            - key: "nvidia.com/gpu"
+              operator: "Exists"
+              effect: "NoSchedule"
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                - matchExpressions:
+                  - key: accelerator
+                    operator: In
+                    values: ["nvidia-tesla-v100", "nvidia-a100"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pytorch-training-service
+  namespace: development-silo
+  labels:
+    app: pytorch-training
+    silo: development
+spec:
+  selector:
+    app: pytorch-training
+  ports:
+    - name: master-port
+      port: 23456
+      targetPort: 23456
+      protocol: TCP
+    - name: health-port
+      port: 8080
+      targetPort: 8080
+      protocol: TCP
+    - name: tensorboard
+      port: 6006
+      targetPort: 6006
+      protocol: TCP
+  type: ClusterIP
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: data-preprocessing
+  namespace: development-silo
+  labels:
+    app: data-preprocessing
+    silo: development
+spec:
+  template:
+    metadata:
+      labels:
+        app: data-preprocessing
+        silo: development
+    spec:
+      containers:
+      - name: data-preprocessor
+        image: your-registry.com/secure-chat-ai/data-processing:latest
+        imagePullPolicy: Always
+        command:
+          - python
+          - src/data_processing/preprocess_training_data.py
+          - --input-path
+          - /raw-data
+          - --output-path
+          - /data
+          - --spark-master
+          - spark://spark-master:7077
+          - --num-partitions
+          - "100"
+        resources:
+          requests:
+            cpu: "2"
+            memory: "8Gi"
+          limits:
+            cpu: "4"
+            memory: "16Gi"
+        env:
+          - name: SPARK_DRIVER_MEMORY
+            value: "4g"
+          - name: SPARK_EXECUTOR_MEMORY
+            value: "4g"
+          - name: SPARK_EXECUTOR_CORES
+            value: "2"
+          - name: SPARK_SQL_ADAPTIVE_ENABLED
+            value: "true"
+          - name: SPARK_SQL_ADAPTIVE_COALESCE_PARTITIONS_ENABLED
+            value: "true"
+        volumeMounts:
+          - name: raw-data
+            mountPath: /raw-data
+          - name: training-data
+            mountPath: /data
+      volumes:
+        - name: raw-data
+          persistentVolumeClaim:
+            claimName: raw-data-pvc
+        - name: training-data
+          persistentVolumeClaim:
+            claimName: training-data-pvc
+      restartPolicy: OnFailure
+      nodeSelector:
+        silo: development
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tensorboard-service
+  namespace: development-silo
+  labels:
+    app: tensorboard
+    silo: development
+spec:
+  selector:
+    app: pytorch-training
+    role: master
+  ports:
+    - name: tensorboard
+      port: 6006
+      targetPort: 6006
+      protocol: TCP
+  type: LoadBalancer
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: development-silo-network-policy
+  namespace: development-silo
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: development-silo
+    - namespaceSelector:
+        matchLabels:
+          name: security-silo
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: monitoring
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          name: development-silo
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          name: security-silo
+  - to: []
+    ports:
+    - protocol: TCP
+      port: 443  # HTTPS
+    - protocol: TCP
+      port: 53   # DNS
+    - protocol: UDP
+      port: 53   # DNS
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: development-silo-quota
+  namespace: development-silo
+spec:
+  hard:
+    requests.cpu: "40"
+    requests.memory: "200Gi"
+    requests.nvidia.com/gpu: "8"
+    limits.cpu: "80"
+    limits.memory: "400Gi"
+    limits.nvidia.com/gpu: "8"
+    persistentvolumeclaims: "10"
+    pods: "20"
+    services: "10"
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: development-silo-limits
+  namespace: development-silo
+spec:
+  limits:
+  - default:
+      cpu: "2"
+      memory: "4Gi"
+    defaultRequest:
+      cpu: "1"
+      memory: "2Gi"
+    type: Container
+  - max:
+      cpu: "16"
+      memory: "64Gi"
+      nvidia.com/gpu: "4"
+    min:
+      cpu: "0.1"
+      memory: "128Mi"
+    type: Container 

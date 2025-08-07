@@ -1,0 +1,215 @@
+# ===================================================================
+# SECURE CHAT AI - FASTAPI SERVING DOCKERFILE
+# Multi-stage build with PyTorch, TensorFlow, JAX, Triton integration
+# ===================================================================
+
+# Stage 1: Base ML Environment
+FROM nvidia/cuda:11.8-cudnn8-devel-ubuntu22.04 as ml-base
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONIOENCODING=UTF-8
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    python3.10 \
+    python3.10-dev \
+    python3-pip \
+    build-essential \
+    cmake \
+    git \
+    curl \
+    wget \
+    unzip \
+    libssl-dev \
+    libffi-dev \
+    libblas-dev \
+    liblapack-dev \
+    libhdf5-dev \
+    pkg-config \
+    software-properties-common \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create symlink for python
+RUN ln -s /usr/bin/python3.10 /usr/bin/python
+
+# Upgrade pip
+RUN python -m pip install --upgrade pip setuptools wheel
+
+# Stage 2: PyTorch Installation
+FROM ml-base as pytorch-stage
+
+# Install PyTorch with CUDA support
+RUN pip install torch==2.1.0 torchvision==0.16.0 torchaudio==2.1.0 \
+    --index-url https://download.pytorch.org/whl/cu118
+
+# Install PyTorch ecosystem
+RUN pip install \
+    transformers==4.35.0 \
+    datasets==2.14.0 \
+    accelerate==0.24.0 \
+    deepspeed==0.12.6 \
+    bitsandbytes==0.41.0 \
+    peft==0.6.0 \
+    trl==0.7.0
+
+# Stage 3: TensorFlow Installation
+FROM pytorch-stage as tensorflow-stage
+
+# Install TensorFlow with GPU support
+RUN pip install tensorflow[and-cuda]==2.15.0
+
+# Install TensorFlow addons
+RUN pip install \
+    tensorflow-serving-api==2.15.0 \
+    tensorflow-model-optimization==0.7.0 \
+    tensorflow-probability==0.22.0
+
+# Stage 4: JAX Installation
+FROM tensorflow-stage as jax-stage
+
+# Install JAX with CUDA support
+RUN pip install "jax[cuda11_pip]==0.4.20" -f https://storage.googleapis.com/jax-releases/jax_cuda_releases.html
+RUN pip install flax==0.7.5 optax==0.1.7
+
+# Stage 5: Data Processing Frameworks
+FROM jax-stage as data-processing-stage
+
+# Install Apache Spark dependencies
+RUN apt-get update && apt-get install -y openjdk-11-jdk-headless \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
+
+# Install Spark and data processing libraries
+RUN pip install \
+    pyspark==3.5.0 \
+    "dask[complete]==2023.12.0" \
+    pandas==2.1.0 \
+    numpy==1.24.0 \
+    scipy==1.11.0 \
+    scikit-learn==1.3.0
+
+# Stage 6: Vector Databases
+FROM data-processing-stage as vector-db-stage
+
+# Install vector database libraries
+RUN pip install \
+    faiss-cpu==1.7.4 \
+    faiss-gpu==1.7.4 \
+    pinecone-client==2.2.4 \
+    chromadb==0.4.15 \
+    weaviate-client==3.25.0
+
+# Stage 7: Serving Frameworks
+FROM vector-db-stage as serving-stage
+
+# Install serving frameworks
+RUN pip install \
+    fastapi==0.104.0 \
+    uvicorn[standard]==0.24.0 \
+    gunicorn==21.2.0 \
+    flask==3.0.0 \
+    flask-cors==4.0.0
+
+# Install API and utility libraries
+RUN pip install \
+    pydantic==2.5.0 \
+    redis==5.0.0 \
+    psycopg2-binary==2.9.0 \
+    sqlalchemy==2.0.0 \
+    boto3==1.29.0 \
+    requests==2.31.0 \
+    aiofiles==23.2.0 \
+    python-multipart==0.0.6
+
+# Stage 8: Monitoring and Observability
+FROM serving-stage as monitoring-stage
+
+# Install monitoring libraries
+RUN pip install \
+    prometheus-client==0.18.0 \
+    opentelemetry-api==1.21.0 \
+    opentelemetry-sdk==1.21.0 \
+    opentelemetry-auto-instrumentation==0.42b0 \
+    structlog==23.2.0
+
+# Stage 9: Triton Client
+FROM monitoring-stage as triton-stage
+
+# Install Triton Inference Server client
+RUN pip install tritonclient[all]==2.40.0
+
+# Stage 10: Security and Validation
+FROM triton-stage as security-stage
+
+# Install security libraries
+RUN pip install \
+    cryptography==41.0.0 \
+    pyjwt==2.8.0 \
+    passlib[bcrypt]==1.7.4 \
+    python-jose[cryptography]==3.3.0
+
+# Stage 11: Final Application Stage
+FROM security-stage as final
+
+# Create application user
+RUN groupadd -r appuser && useradd -r -g appuser appuser
+
+# Set working directory
+WORKDIR /app
+
+# Copy application code
+COPY src/serving/fastapi/ /app/
+COPY src/ai/ /app/ai/
+COPY requirements.txt /app/
+
+# Install additional requirements
+RUN pip install -r requirements.txt
+
+# Create necessary directories
+RUN mkdir -p /opt/ml/models /opt/ml/logs /opt/ml/cache /app/config
+
+# Set permissions
+RUN chown -R appuser:appuser /app /opt/ml
+RUN chmod +x /app/*.py
+
+# Health check script
+COPY docker/scripts/healthcheck.sh /usr/local/bin/healthcheck.sh
+RUN chmod +x /usr/local/bin/healthcheck.sh
+
+# Environment variables
+ENV PYTHONPATH="/app:/app/ai"
+ENV MODEL_PATH="/opt/ml/models"
+ENV LOG_LEVEL="INFO"
+ENV WORKERS="4"
+ENV HOST="0.0.0.0"
+ENV PORT="8000"
+
+# Expose ports
+EXPOSE 8000 8080
+
+# Switch to application user
+USER appuser
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD /usr/local/bin/healthcheck.sh
+
+# Default command
+CMD ["python", "main.py"]
+
+# Build arguments for metadata
+ARG BUILD_VERSION="latest"
+ARG BUILD_DATE
+ARG VCS_REF
+
+# Metadata labels
+LABEL maintainer="Secure Chat AI Team <dev@secure-chat-ai.com>" \
+      version="${BUILD_VERSION}" \
+      description="FastAPI serving container with PyTorch, TensorFlow, JAX, and Triton" \
+      build-date="${BUILD_DATE}" \
+      vcs-ref="${VCS_REF}" \
+      framework="fastapi" \
+      ml-frameworks="pytorch,tensorflow,jax" \
+      silo="delivery" 

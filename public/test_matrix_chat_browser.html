@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matrix Chat Browser Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f0f0f0;
+        }
+        .test-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .test-button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .test-button:hover {
+            background: #0056b3;
+        }
+        .test-results {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 15px;
+            margin-top: 10px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .success { color: #28a745; }
+        .error { color: #dc3545; }
+        .info { color: #17a2b8; }
+        iframe {
+            width: 100%;
+            height: 600px;
+            border: 2px solid #007bff;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>🧪 Matrix Chat Browser Test Suite</h1>
+        <p>This page will test the Matrix Chat application in an iframe and run automated tests.</p>
+        
+        <div>
+            <button class="test-button" onclick="loadMatrixChat()">Load Matrix Chat</button>
+            <button class="test-button" onclick="runTests()">Run Tests</button>
+            <button class="test-button" onclick="clearResults()">Clear Results</button>
+        </div>
+        
+        <div class="test-results" id="testResults">Test results will appear here...</div>
+    </div>
+    
+    <div class="test-container">
+        <h2>Matrix Chat Application</h2>
+        <iframe id="matrixChatFrame" src="matrix_chat_csp_fixed.html"></iframe>
+    </div>
+
+    <script>
+        let testResults = [];
+        
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = `[${timestamp}] ${message}`;
+            testResults.push({ message: logEntry, type });
+            
+            const resultsDiv = document.getElementById('testResults');
+            resultsDiv.innerHTML = testResults.map(result => 
+                `<span class="${result.type}">${result.message}</span>`
+            ).join('\n');
+            
+            resultsDiv.scrollTop = resultsDiv.scrollHeight;
+            console.log(logEntry);
+        }
+        
+        function loadMatrixChat() {
+            log('Loading Matrix Chat application...', 'info');
+            const iframe = document.getElementById('matrixChatFrame');
+            iframe.src = 'matrix_chat_csp_fixed.html';
+            
+            iframe.onload = function() {
+                log('Matrix Chat loaded successfully!', 'success');
+            };
+        }
+        
+        function runTests() {
+            log('🧪 Starting Matrix Chat Tests...', 'info');
+            
+            const iframe = document.getElementById('matrixChatFrame');
+            const iframeWindow = iframe.contentWindow;
+            
+            if (!iframeWindow) {
+                log('Error: Cannot access iframe window', 'error');
+                return;
+            }
+            
+            // Wait for iframe to be ready
+            setTimeout(() => {
+                try {
+                    // Test 1: Check if DOM elements are loaded
+                    log('=== TEST 1: DOM Elements Check ===', 'info');
+                    iframeWindow.checkElements();
+                    log('✅ DOM Elements Test Complete', 'success');
+                    
+                    // Test 2: Test button clicks
+                    setTimeout(() => {
+                        log('=== TEST 2: Button Click Events ===', 'info');
+                        iframeWindow.testButtons();
+                        log('✅ Button Click Test Complete', 'success');
+                    }, 1000);
+                    
+                    // Test 3: Test individual buttons
+                    setTimeout(() => {
+                        log('=== TEST 3: Individual Button Tests ===', 'info');
+                        
+                        if (iframeWindow.connectBtn) {
+                            log('Testing Connect button...', 'info');
+                            iframeWindow.connectBtn.click();
+                        }
+                        
+                        if (iframeWindow.clearBtn) {
+                            log('Testing Clear button...', 'info');
+                            iframeWindow.clearBtn.click();
+                        }
+                        
+                        log('✅ Individual Button Tests Complete', 'success');
+                    }, 3000);
+                    
+                    // Test 4: Test message input
+                    setTimeout(() => {
+                        log('=== TEST 4: Message Input Test ===', 'info');
+                        
+                        if (iframeWindow.messageInput) {
+                            log('Testing message input...', 'info');
+                            iframeWindow.messageInput.value = 'Test message from browser test';
+                            iframeWindow.messageInput.dispatchEvent(new Event('input'));
+                            log('Message input test complete', 'success');
+                        }
+                        
+                        log('✅ Message Input Test Complete', 'success');
+                    }, 5000);
+                    
+                    // Test 5: Final verification
+                    setTimeout(() => {
+                        log('=== TEST 5: Final Verification ===', 'info');
+                        
+                        const elements = {
+                            messagesEl: !!iframeWindow.messagesEl,
+                            messageInput: !!iframeWindow.messageInput,
+                            sendBtn: !!iframeWindow.sendBtn,
+                            connectBtn: !!iframeWindow.connectBtn,
+                            disconnectBtn: !!iframeWindow.disconnectBtn,
+                            clearBtn: !!iframeWindow.clearBtn,
+                            testBtn: !!iframeWindow.testBtn,
+                            connectionStatus: !!iframeWindow.connectionStatus,
+                            latencyEl: !!iframeWindow.latencyEl
+                        };
+                        
+                        log('Element Status: ' + JSON.stringify(elements, null, 2), 'info');
+                        
+                        const allElementsPresent = Object.values(elements).every(Boolean);
+                        log('All elements present: ' + allElementsPresent, allElementsPresent ? 'success' : 'error');
+                        
+                        if (allElementsPresent) {
+                            log('🎉 ALL TESTS PASSED! Matrix Chat is working correctly.', 'success');
+                        } else {
+                            log('❌ Some tests failed. Check the element status above.', 'error');
+                        }
+                        
+                        log('✅ Final Verification Complete', 'success');
+                    }, 7000);
+                    
+                } catch (error) {
+                    log('Error running tests: ' + error.message, 'error');
+                }
+            }, 2000);
+        }
+        
+        function clearResults() {
+            testResults = [];
+            document.getElementById('testResults').innerHTML = 'Test results cleared...';
+        }
+        
+        // Auto-load Matrix Chat when page loads
+        window.onload = function() {
+            setTimeout(loadMatrixChat, 500);
+        };
+        
+        log('Matrix Chat Browser Test Suite Ready', 'info');
+    </script>
+</body>
+</html> 

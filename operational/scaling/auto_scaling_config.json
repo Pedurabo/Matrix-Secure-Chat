@@ -1,0 +1,40 @@
+{
+  "name": "Enterprise Auto-scaling System",
+  "budget": "$50,000,000,000",
+  "technologies": [
+    "Kubernetes HPA",
+    "VPA",
+    "Cluster Autoscaler",
+    "Istio"
+  ],
+  "scaling_policies": [
+    {
+      "metric": "CPU Utilization",
+      "threshold": "70%",
+      "scale_up": "Add 2 replicas",
+      "scale_down": "Remove 1 replica"
+    },
+    {
+      "metric": "Memory Utilization",
+      "threshold": "80%",
+      "scale_up": "Add 3 replicas",
+      "scale_down": "Remove 1 replica"
+    },
+    {
+      "metric": "Request Rate",
+      "threshold": "1000 RPS",
+      "scale_up": "Add 5 replicas",
+      "scale_down": "Remove 2 replicas"
+    }
+  ],
+  "load_balancing": {
+    "algorithm": "Weighted Round Robin",
+    "health_checks": "Every 10 seconds",
+    "failover": "Automatic"
+  },
+  "resource_limits": {
+    "max_nodes": "1000",
+    "max_pods_per_node": "110",
+    "max_replicas": "500"
+  }
+}
