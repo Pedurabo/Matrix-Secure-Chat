@@ -4,7 +4,7 @@ const http = require('http');
 // Create HTTP server
 const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/plain' });
-    res.end('Matrix Chat WebSocket Server Running');
+    res.end('Matrix Chat WebSocket Server Running\n\nServer Status: Online\nPort: 8081\nConnections: ' + clients.size);
 });
 
 // Create WebSocket server
@@ -22,7 +22,7 @@ wss.on('connection', (ws, req) => {
     // Send welcome message
     const welcomeMessage = {
         type: 'system',
-        message: 'Welcome to Matrix Chat Server! You are now connected.',
+        message: 'Welcome to Matrix Chat Server! You are now connected to the Matrix.',
         timestamp: Date.now()
     };
     ws.send(JSON.stringify(welcomeMessage));
@@ -49,7 +49,7 @@ wss.on('connection', (ws, req) => {
                     // Echo the message back with AI response
                     const aiResponse = {
                         type: 'chat',
-                        message: `AI: I received your message: "${message.message}". This is an automated response from the Matrix Chat Server.`,
+                        message: `AI Agent: I received your message "${message.message}". The Matrix acknowledges your presence.`,
                         timestamp: Date.now()
                     };
                     ws.send(JSON.stringify(aiResponse));
@@ -59,7 +59,7 @@ wss.on('connection', (ws, req) => {
                         if (client !== ws && client.readyState === WebSocket.OPEN) {
                             const broadcastMessage = {
                                 type: 'chat',
-                                message: `User: ${message.message}`,
+                                message: `Matrix User: ${message.message}`,
                                 timestamp: Date.now()
                             };
                             client.send(JSON.stringify(broadcastMessage));
@@ -107,7 +107,7 @@ wss.on('connection', (ws, req) => {
         // Broadcast disconnect to other clients
         const disconnectMessage = {
             type: 'system',
-            message: 'A user has disconnected from the chat.',
+            message: 'A user has disconnected from the Matrix.',
             timestamp: Date.now()
         };
         clients.forEach(client => {
@@ -119,6 +119,7 @@ wss.on('connection', (ws, req) => {
 
     ws.on('error', (error) => {
         console.error('❌ WebSocket error:', error);
+        clients.delete(ws);
     });
 });
 
@@ -128,7 +129,7 @@ server.on('error', (error) => {
 });
 
 // Start server
-const PORT = 8081;
+const PORT = process.env.PORT || 8081;
 server.listen(PORT, () => {
     console.log(`🚀 Matrix Chat WebSocket Server running on port ${PORT}`);
     console.log(`🌐 WebSocket URL: ws://localhost:${PORT}`);
@@ -147,7 +148,7 @@ process.on('SIGINT', () => {
     });
 });
 
-// Keep alive ping
+// Keep alive ping (every 30 seconds)
 setInterval(() => {
     clients.forEach(client => {
         if (client.readyState === WebSocket.OPEN) {
@@ -158,6 +159,6 @@ setInterval(() => {
             client.send(JSON.stringify(pingMessage));
         }
     });
-}, 30000); // Send ping every 30 seconds
+}, 30000);
 
 console.log('🔮 Matrix Chat WebSocket Server initialized successfully!'); 
