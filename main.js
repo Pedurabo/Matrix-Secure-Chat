@@ -139,70 +139,162 @@ function createMenu() {
     Menu.setApplicationMenu(menu);
 }
 
+// Enhanced connection manager
+let connectionAttempts = 0;
+let maxReconnectAttempts = 10;
+let reconnectInterval = null;
+let heartbeatInterval = null;
+
+function connectWebSocket(url) {
+    return new Promise((resolve, reject) => {
+        try {
+            connectionAttempts++;
+            console.log(`🔗 Connection attempt ${connectionAttempts} to ${url}`);
+
+            if (websocket) {
+                console.log('🔌 Closing existing WebSocket connection');
+                websocket.removeAllListeners();
+                websocket.close();
+                websocket = null;
+            }
+
+            websocket = new WebSocket(url, {
+                handshakeTimeout: 30000,
+                perMessageDeflate: false,
+                skipUTF8Validation: true
+            });
+
+            // Set connection timeout
+            const connectionTimeout = setTimeout(() => {
+                if (websocket && websocket.readyState === WebSocket.CONNECTING) {
+                    console.log('⏰ WebSocket connection timeout');
+                    websocket.close();
+                    reject(new Error('Connection timeout'));
+                }
+            }, 15000); // 15 second timeout
+
+            websocket.on('open', () => {
+                console.log('✅ WebSocket connected from main process');
+                clearTimeout(connectionTimeout);
+                connectionAttempts = 0; // Reset on successful connection
+                isConnected = true;
+                
+                // Start heartbeat
+                startHeartbeat();
+                
+                mainWindow.webContents.send('websocket-status', { 
+                    connected: true,
+                    connectionAttempts: connectionAttempts
+                });
+                
+                resolve({ success: true });
+            });
+
+            websocket.on('message', (data) => {
+                try {
+                    const message = JSON.parse(data.toString());
+                    console.log('📨 WebSocket message received:', message);
+                    
+                    // Handle different message types
+                    if (message.type === 'ping') {
+                        // Respond to server ping
+                        const pongMessage = {
+                            type: 'pong',
+                            timestamp: message.timestamp
+                        };
+                        websocket.send(JSON.stringify(pongMessage));
+                    }
+                    
+                    mainWindow.webContents.send('websocket-message', message);
+                } catch (error) {
+                    console.error('❌ Failed to parse WebSocket message:', error);
+                }
+            });
+
+            websocket.on('close', (code, reason) => {
+                console.log(`🔌 WebSocket disconnected. Code: ${code}, Reason: ${reason.toString()}`);
+                clearTimeout(connectionTimeout);
+                stopHeartbeat();
+                isConnected = false;
+                
+                mainWindow.webContents.send('websocket-status', { 
+                    connected: false,
+                    code: code,
+                    reason: reason.toString()
+                });
+
+                // Auto-reconnect logic
+                if (connectionAttempts < maxReconnectAttempts && !reconnectInterval) {
+                    const delay = Math.min(1000 * Math.pow(2, connectionAttempts), 30000); // Exponential backoff, max 30s
+                    console.log(`🔄 Attempting to reconnect in ${delay/1000}s (attempt ${connectionAttempts + 1}/${maxReconnectAttempts})`);
+                    
+                    reconnectInterval = setTimeout(() => {
+                        reconnectInterval = null;
+                        connectWebSocket(url).catch(console.error);
+                    }, delay);
+                } else if (connectionAttempts >= maxReconnectAttempts) {
+                    console.log('❌ Max reconnection attempts reached');
+                    mainWindow.webContents.send('websocket-error', { 
+                        error: 'Max reconnection attempts reached'
+                    });
+                }
+            });
+
+            websocket.on('error', (error) => {
+                console.error(`❌ WebSocket error:`, error);
+                clearTimeout(connectionTimeout);
+                stopHeartbeat();
+                
+                mainWindow.webContents.send('websocket-error', { 
+                    error: error.message,
+                    connectionAttempts: connectionAttempts
+                });
+                
+                if (websocket.readyState !== WebSocket.OPEN) {
+                    reject(error);
+                }
+            });
+
+            websocket.on('ping', () => {
+                console.log('🏓 Received ping from server');
+                websocket.pong();
+            });
+
+        } catch (error) {
+            console.error('❌ Failed to create WebSocket:', error);
+            reject(error);
+        }
+    });
+}
+
+function startHeartbeat() {
+    stopHeartbeat(); // Clear existing heartbeat
+    
+    heartbeatInterval = setInterval(() => {
+        if (websocket && websocket.readyState === WebSocket.OPEN) {
+            try {
+                websocket.ping();
+                console.log('💓 Sent ping to server');
+            } catch (error) {
+                console.error('❌ Failed to send ping:', error);
+            }
+        }
+    }, 25000); // 25 seconds
+}
+
+function stopHeartbeat() {
+    if (heartbeatInterval) {
+        clearInterval(heartbeatInterval);
+        heartbeatInterval = null;
+    }
+}
+
 // IPC handlers for renderer process communication
 ipcMain.handle('connect-websocket', async (event, url = 'ws://localhost:8081') => {
     try {
-        console.log('Attempting to connect to WebSocket:', url);
-        
-        if (websocket) {
-            console.log('Closing existing WebSocket connection');
-            websocket.close();
-            websocket = null;
-        }
-
-        return new Promise((resolve, reject) => {
-            try {
-                websocket = new WebSocket(url);
-
-                // Set connection timeout
-                const connectionTimeout = setTimeout(() => {
-                    if (websocket.readyState === WebSocket.CONNECTING) {
-                        console.log('WebSocket connection timeout');
-                        websocket.close();
-                        reject(new Error('Connection timeout'));
-                    }
-                }, 10000); // 10 second timeout
-
-                websocket.on('open', () => {
-                    console.log('WebSocket connected from main process');
-                    clearTimeout(connectionTimeout);
-                    isConnected = true;
-                    mainWindow.webContents.send('websocket-status', { connected: true });
-                    resolve({ success: true });
-                });
-
-                websocket.on('message', (data) => {
-                    try {
-                        const message = JSON.parse(data.toString());
-                        console.log('WebSocket message received:', message);
-                        mainWindow.webContents.send('websocket-message', message);
-                    } catch (error) {
-                        console.error('Failed to parse WebSocket message:', error);
-                    }
-                });
-
-                websocket.on('close', (code, reason) => {
-                    console.log('WebSocket disconnected from main process. Code:', code, 'Reason:', reason);
-                    clearTimeout(connectionTimeout);
-                    isConnected = false;
-                    mainWindow.webContents.send('websocket-status', { connected: false });
-                });
-
-                websocket.on('error', (error) => {
-                    console.error('WebSocket error from main process:', error);
-                    clearTimeout(connectionTimeout);
-                    mainWindow.webContents.send('websocket-error', { error: error.message });
-                    reject(error);
-                });
-
-            } catch (error) {
-                console.error('Failed to create WebSocket:', error);
-                reject(error);
-            }
-        });
-
+        return await connectWebSocket(url);
     } catch (error) {
-        console.error('Failed to connect WebSocket:', error);
+        console.error('❌ Failed to connect WebSocket:', error);
         return { success: false, error: error.message };
     }
 });

@@ -1,112 +1,54 @@
-# Multi-stage build for Penetration Testing Toolset
-FROM python:3.11-slim as builder
-
-# Set environment variables
-ENV PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1 \
-    PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
-
-# Install system dependencies
-RUN apt-get update && apt-get install -y \
-    gcc \
-    g++ \
-    libpq-dev \
-    && rm -rf /var/lib/apt/lists/*
-
-# Create virtual environment
-RUN python -m venv /opt/venv
-ENV PATH="/opt/venv/bin:$PATH"
-
-# Copy requirements and install Python dependencies
-COPY requirements.txt .
-RUN pip install --upgrade pip && \
-    pip install -r requirements.txt
-
-# Production stage
-FROM python:3.11-slim as production
-
-# Set environment variables
-ENV PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1 \
-    PATH="/opt/venv/bin:$PATH"
-
-# Create non-root user
-RUN groupadd -r appuser && useradd -r -g appuser appuser
-
-# Install runtime dependencies
-RUN apt-get update && apt-get install -y \
-    libpq5 \
-    curl \
-    && rm -rf /var/lib/apt/lists/* \
-    && apt-get clean
-
-# Copy virtual environment from builder
-COPY --from=builder /opt/venv /opt/venv
+# Matrix Chat Secure Deployment Container
+FROM node:18-alpine
 
 # Set working directory
 WORKDIR /app
 
-# Copy application code
-COPY src/ ./src/
-COPY pyproject.toml .
-COPY README.md .
-
-# Create necessary directories
-RUN mkdir -p /app/logs /app/data /app/reports && \
-    chown -R appuser:appuser /app
-
-# Switch to non-root user
-USER appuser
-
-# Expose port
-EXPOSE 8000
-
-# Health check
-HEALTHCHECK --interval=30s --timeout=30s --start-period=5s --retries=3 \
-    CMD curl -f http://localhost:8000/health || exit 1
-
-# Default command
-CMD ["uvicorn", "penetration_tools.main:app", "--host", "0.0.0.0", "--port", "8000"]
-
-# Development stage
-FROM python:3.11-slim as development
-
-# Set environment variables
-ENV PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1 \
-    PATH="/opt/venv/bin:$PATH"
-
-# Install development dependencies
-RUN apt-get update && apt-get install -y \
-    gcc \
-    g++ \
-    libpq-dev \
-    curl \
+# Install system dependencies for Electron
+RUN apk add --no-cache \
+    chromium \
+    nss \
+    freetype \
+    freetype-dev \
+    harfbuzz \
+    ca-certificates \
+    ttf-freefont \
     git \
-    && rm -rf /var/lib/apt/lists/*
+    curl \
+    bash
 
-# Create virtual environment
-RUN python -m venv /opt/venv
-ENV PATH="/opt/venv/bin:$PATH"
+# Tell Puppeteer to skip installing Chromium. We'll be using the installed package.
+ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
+    PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
 
-# Copy requirements and install dependencies
-COPY requirements.txt .
-RUN pip install --upgrade pip && \
-    pip install -r requirements.txt && \
-    pip install pytest pytest-cov pytest-asyncio black flake8 mypy bandit
+# Copy package files first for better caching
+COPY package*.json ./
 
-# Set working directory
-WORKDIR /app
+# Install dependencies
+RUN npm ci --only=production && npm cache clean --force
 
-# Copy application code
+# Copy application files
 COPY . .
 
-# Create necessary directories
-RUN mkdir -p /app/logs /app/data /app/reports
+# Create logs directory
+RUN mkdir -p logs
 
-# Expose port
-EXPOSE 8000
+# Create non-root user for security
+RUN addgroup -g 1001 -S nodejs && \
+    adduser -S matrix -u 1001 -G nodejs
 
-# Default command for development
-CMD ["uvicorn", "penetration_tools.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"] 
+# Change ownership of app directory
+RUN chown -R matrix:nodejs /app
+
+# Switch to non-root user
+USER matrix
+
+# Expose WebSocket port
+EXPOSE 8081
+
+# Add health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+    CMD curl -f http://localhost:8081 || exit 1
+
+# Default command
+CMD ["node", "process_manager.js", "start"] 
